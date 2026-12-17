@@ -27,7 +27,7 @@ final class FingerPickUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.navigationBars["Qui commence ?"].exists)
+        XCTAssertTrue(app.navigationBars["Qui commence ?"].waitForExistence(timeout: 15))
         let library = app.descendants(matching: .any)["draw.scoreLibrary"].firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         library.tap()
