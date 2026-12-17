@@ -25,6 +25,7 @@ final class FingerPickUITests: XCTestCase {
     @MainActor
     func testOpenCatalogAndSearchForSkyjo() {
         let app = XCUIApplication()
+        app.launchArguments += ["-uiTestDrawHome"]
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Qui commence ?"].waitForExistence(timeout: 15))
