@@ -59,6 +59,7 @@ struct CatalogScoreView: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 Text(game.instructions)
                 if let target = game.target {
@@ -124,7 +125,11 @@ struct CatalogScoreView: View {
                 Label(game.id == "the-crew" ? "Ajouter une mission" : "Ajouter une manche", systemImage: "plus")
             }
             .disabled(match.rounds.last?.entries.isEmpty == true || match.rounds.count >= 500)
+            }
+            .listRowBackground(Theme.deep)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.felt)
         .navigationTitle(game.title)
         .toolbar {
             Menu {

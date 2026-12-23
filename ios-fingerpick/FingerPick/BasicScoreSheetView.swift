@@ -20,7 +20,7 @@ struct BasicScoreSheetView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.05, green: 0.06, blue: 0.12).ignoresSafeArea()
+                Theme.felt.ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // Top Option Bar (Win Condition & Stats)
@@ -36,7 +36,7 @@ struct BasicScoreSheetView: View {
                                     .foregroundStyle(.white.opacity(0.45))
                                     .padding(.horizontal, 10)
                                     .frame(width: 86, height: 48)
-                                    .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                                    .background(Theme.deep)
                                 
                                 ForEach(players) { player in
                                     VStack(spacing: 2) {
@@ -47,7 +47,7 @@ struct BasicScoreSheetView: View {
                                             .lineLimit(1)
                                     }
                                     .frame(width: 80, height: 48)
-                                    .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                                    .background(Theme.deep)
                                 }
                                 
                                 // Add Player Quick Button
@@ -56,7 +56,7 @@ struct BasicScoreSheetView: View {
                                 } label: {
                                     Image(systemName: "plus.circle.fill")
                                         .font(.system(size: 20))
-                                        .foregroundStyle(.cyan.opacity(0.8))
+                                        .foregroundStyle(Theme.gold.opacity(0.8))
                                         .frame(width: 44, height: 48)
                                 }
                             }
@@ -72,7 +72,7 @@ struct BasicScoreSheetView: View {
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 10)
                                         .frame(width: 86, height: 44, alignment: .leading)
-                                        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                                        .background(Theme.deep)
                                     
                                     ForEach(players) { player in
                                         let score = round.scores[player.id]
@@ -108,17 +108,17 @@ struct BasicScoreSheetView: View {
                             HStack(spacing: 0) {
                                 Text("TOTAL")
                                     .font(.system(size: 13, weight: .black, design: .rounded))
-                                    .foregroundStyle(.cyan)
+                                    .foregroundStyle(Theme.gold)
                                     .padding(.horizontal, 10)
                                     .frame(width: 86, height: 50, alignment: .leading)
-                                    .background(Color(red: 0.10, green: 0.12, blue: 0.22))
+                                    .background(Theme.deep)
                                 
                                 ForEach(players) { player in
                                     let total = totalScore(for: player)
                                     VStack(spacing: 1) {
                                         Text("\(total)")
                                             .font(.system(size: 16, weight: .black, design: .rounded))
-                                            .foregroundStyle(.cyan)
+                                            .foregroundStyle(Theme.gold)
                                         
                                         if let rank = rankText(for: player) {
                                             Text(rank)
@@ -127,7 +127,7 @@ struct BasicScoreSheetView: View {
                                         }
                                     }
                                     .frame(width: 80, height: 50)
-                                    .background(Color.cyan.opacity(0.08))
+                                    .background(Theme.gold.opacity(0.08))
                                 }
                             }
                         }
@@ -150,8 +150,8 @@ struct BasicScoreSheetView: View {
                         .foregroundStyle(.black)
                         .padding(.horizontal, 22)
                         .frame(height: 48)
-                        .background(Capsule().fill(Color.cyan))
-                        .shadow(color: .cyan.opacity(0.4), radius: 12, y: 4)
+                        .background(Capsule().fill(Theme.gold))
+                        .shadow(color: Theme.gold.opacity(0.4), radius: 12, y: 4)
                     }
                     .padding(.bottom, 24)
                 }
@@ -170,7 +170,7 @@ struct BasicScoreSheetView: View {
                             Text("Jeux")
                         }
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(Theme.gold)
                     }
                 }
                 
@@ -180,7 +180,7 @@ struct BasicScoreSheetView: View {
                             showingLeaderboard = true
                         } label: {
                             Image(systemName: "trophy.fill")
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(Theme.gold)
                         }
                         
                         Button {
@@ -202,7 +202,7 @@ struct BasicScoreSheetView: View {
             }
             .sheet(item: $selectedCell) { item in
                 ZStack {
-                    Color(red: 0.08, green: 0.10, blue: 0.16).ignoresSafeArea()
+                    Theme.deep.ignoresSafeArea()
                     
                     VStack(spacing: 14) {
                         let roundNum = rounds.first(where: { $0.id == item.roundID })?.number ?? 1
@@ -253,7 +253,7 @@ struct BasicScoreSheetView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: isLowestScoreWins ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
-                        .foregroundStyle(isLowestScoreWins ? .orange : .cyan)
+                        .foregroundStyle(isLowestScoreWins ? .orange : Theme.gold)
                     Text(isLowestScoreWins ? "Plus petit score gagne (Skyjo...)" : "Plus grand score gagne (Tarot...)")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.85))
@@ -271,7 +271,7 @@ struct BasicScoreSheetView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+        .background(Theme.deep)
     }
     
     // MARK: - Auto-Advance
@@ -365,7 +365,7 @@ struct BasicLeaderboardSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.08, green: 0.10, blue: 0.16).ignoresSafeArea()
+                Theme.deep.ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: 14) {
@@ -385,7 +385,7 @@ struct BasicLeaderboardSheet: View {
                                 
                                 Text("\(item.score) pts")
                                     .font(.system(size: 22, weight: .black, design: .rounded))
-                                    .foregroundStyle(.cyan)
+                                    .foregroundStyle(Theme.gold)
                             }
                             .padding(14)
                             .background(
@@ -393,7 +393,7 @@ struct BasicLeaderboardSheet: View {
                                     .fill(Color.white.opacity(0.06))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 18)
-                                            .stroke(index == 0 ? Color.yellow.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
+                                            .stroke(index == 0 ? Theme.gold.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
                                     )
                             )
                         }
@@ -405,7 +405,7 @@ struct BasicLeaderboardSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fermer") { dismiss() }.foregroundStyle(.cyan)
+                    Button("Fermer") { dismiss() }.foregroundStyle(Theme.gold)
                 }
             }
         }

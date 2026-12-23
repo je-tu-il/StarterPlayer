@@ -3,10 +3,10 @@ import Foundation
 
 // MARK: - App Screen Navigation
 enum AppScreen: Hashable {
-    case drawHome
-    case voicePick
-    case fingerPick
+    case start
     case gameSelection
+    case order(String)
+    case catalog(String)
     case yams
     case yahtzee
     case skullKing
@@ -28,16 +28,6 @@ struct Player: Identifiable, Hashable, Codable {
     var color: Color {
         Color(hex: colorHex)
     }
-}
-
-// MARK: - Tap Marker for Finger Picker
-struct TapMarker: Identifiable, Equatable {
-    let id: Int
-    var location: CGPoint
-    let color: Color
-    let colorHex: String
-    let playerNumber: Int
-    let createdAt: Date = Date()
 }
 
 // MARK: - Color Palette

@@ -23,3 +23,7 @@ RETOURNER SUR L'ANCIENNE DA QUI ETAIT TRES BIEN
 
 ## Modifications à valider
 Suggestions de prénoms récents, sauvegarde d’un groupe, ajout direct depuis les scores, stabilisation des transcriptions et bonus Skull King ±5 dans les deux éditeurs implémentés. Valider sur iPhone.
+
+[FAIT 2026-12-23] Nouveau parcours : la roue est prête à l'ouverture, deux doigts posés lancent le tirage au doigt, puis jeu, ordre et partie. Identité tapis vert et pions en bois.
+Retirés de l'écran pour simplifier : tirage aux dés, aux cartes, par équipes, rotation, tirage équitable et historique. Leur calcul est toujours dans DrawModes.swift.
+[À VÉRIFIER SUR IPHONE] Fluidité de la roue, tirage à plusieurs doigts, toucher d'un joueur dans l'écran d'ordre, dictée.

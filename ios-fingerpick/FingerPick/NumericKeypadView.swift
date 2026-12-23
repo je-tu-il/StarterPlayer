@@ -68,7 +68,7 @@ struct NumericKeypadView: View {
                                     .padding(.vertical, 8)
                                     .background(
                                         Capsule()
-                                            .fill(currentValue == preset ? Color.cyan.opacity(0.6) : Color.white.opacity(0.12))
+                                            .fill(currentValue == preset ? Theme.gold.opacity(0.6) : Color.white.opacity(0.12))
                                     )
                             }
                         }
@@ -182,7 +182,7 @@ struct NumericKeypadView: View {
                     .frame(height: 48)
                     .background(
                         RoundedRectangle(cornerRadius: 14)
-                            .fill(Color.cyan)
+                            .fill(Theme.gold)
                     )
                 }
             }
@@ -192,7 +192,7 @@ struct NumericKeypadView: View {
         .padding(.vertical, 14)
         .background(
             RoundedRectangle(cornerRadius: 26)
-                .fill(Color(red: 0.08, green: 0.10, blue: 0.16))
+                .fill(Theme.deep)
                 .overlay(
                     RoundedRectangle(cornerRadius: 26)
                         .stroke(Color.white.opacity(0.12), lineWidth: 1)

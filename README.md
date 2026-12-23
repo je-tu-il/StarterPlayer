@@ -1,11 +1,12 @@
-# StarterPlayer / FingerPick
+# FingerPick
 
-## Version de travail
+Qui commence, à quoi on joue, et les scores.
 
-Le projet Xcode `ios-fingerpick/FingerPick.xcodeproj` contient une app SwiftUI pour iOS 18 ou ultérieur. Ouvrir le schéma partagé **FingerPick**.
+1. **La roue est prête à l'ouverture.** Un toucher la lance. Posez deux doigts ou plus : le tirage au doigt démarre tout seul (5 doigts au maximum sur iPhone).
+2. **On choisit un jeu** parmi le catalogue, avec les derniers joués en premier.
+3. **L'ordre est déjà rempli** à partir du gagnant. Un toucher ou un glissement le change.
+4. **C'est parti.** Feuilles dédiées pour Yam's, Yahtzee et Skull King.
 
-- **Tirage** : aléatoire, roue, dés, cartes, équipes, ordre aléatoire, rotation et équilibre basé sur l’historique. Le mode tactile accepte des doigts posés ensemble ou des touches successives. La dictée fonctionne sur l’iPhone lorsque la langue est disponible hors connexion.
-- **Scores** : catalogue de 126 jeux, recherche et feuilles distinctes pour Yam’s, Yahtzee et Skull King. Les autres feuilles calculent les barèmes implémentés ou additionnent les sous-totaux spécifiques à l’édition.
-- **Sauvegarde** : joueurs, parties et historique restent sur l’appareil. Le menu Sauvegarde exporte ou restaure ces données depuis Fichiers. Les archives JSON contiennent les noms et scores saisis en clair.
+Les prénoms se tapent ou se dictent en touchant « joueurs ». Une partie avec des scores n'est jamais effacée sans que le bouton le dise. Joueurs et scores restent sur l'iPhone ; export et restauration sont en bas de la page Joueurs.
 
-Pour lancer les suites, sélectionner un iPhone en simulateur et utiliser **Product → Test**. Le workflow macOS compile en Release après les tests. La soumission sur l’App Store requiert votre signature et une validation sur appareil.
+Projet : `ios-fingerpick/FingerPick.xcodeproj`, iOS 18 ou plus. GitHub lance les tests puis compile. L'App Store demande votre signature.

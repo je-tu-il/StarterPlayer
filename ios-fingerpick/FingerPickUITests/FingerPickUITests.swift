@@ -23,15 +23,12 @@ final class FingerPickUITests: XCTestCase {
     }
 
     @MainActor
-    func testOpenCatalogAndSearchForSkyjo() {
+    func testWheelIsReadyAndSkyjoStartsInTwoTaps() {
         let app = XCUIApplication()
-        app.launchArguments += ["-uiTestDrawHome"]
         app.launch()
 
-        XCTAssertTrue(app.navigationBars["Qui commence ?"].waitForExistence(timeout: 15))
-        let library = app.descendants(matching: .any)["draw.scoreLibrary"].firstMatch
-        XCTAssertTrue(library.waitForExistence(timeout: 10))
-        library.tap()
+        XCTAssertTrue(app.buttons["Lancer la roue"].waitForExistence(timeout: 15))
+        app.buttons["start.games"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -40,7 +37,19 @@ final class FingerPickUITests: XCTestCase {
         let skyjo = app.buttons["Skyjo"].firstMatch
         XCTAssertTrue(skyjo.waitForExistence(timeout: 5))
         skyjo.tap()
-        XCTAssertTrue(app.navigationBars["Skyjo"].waitForExistence(timeout: 5))
+        let start = app.buttons["C'est parti"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.buttons["Ajouter une manche"].waitForExistence(timeout: 5) || app.navigationBars["Skyjo"].exists)
+    }
+
+    @MainActor
+    func testWheelAnnouncesAWinner() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Lancer la roue"].waitForExistence(timeout: 15))
+        app.buttons["Lancer la roue"].tap()
+        XCTAssertTrue(app.buttons["Choisir un jeu"].waitForExistence(timeout: 10))
     }
 
     @MainActor

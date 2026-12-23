@@ -106,4 +106,42 @@ struct ScoreAndDrawTests {
     private func makePlayers(_ count: Int) -> [Player] {
         (0..<count).map { Player(name: "Joueur \($0)", colorHex: AppPalette.hex(at: $0)) }
     }
+
+    @Test func wheelStopsOnTheChosenPlayer() {
+        for count in 2...24 {
+            var angle = 0.0
+            for index in 0..<count {
+                for jitter in [-0.35, 0, 0.35] {
+                    let end = WheelMath.target(from: angle, index: index, count: count, jitter: jitter)
+                    #expect(WheelMath.index(at: end, count: count) == index)
+                    #expect(end - angle > 1000)
+                    angle = end
+                }
+            }
+        }
+    }
+
+    @Test func newPlayersGetAFreeNameAndColor() {
+        var players = [Player(name: "Joueur 2", colorHex: AppPalette.hex(at: 0))]
+        players.append(.numbered(in: players))
+        players.append(.numbered(in: players))
+        #expect(players.map(\.name) == ["Joueur 2", "Joueur 1", "Joueur 3"])
+        #expect(Set(players.map(\.colorHex)).count == 3)
+    }
+
+    @Test func aGameWithScoresIsDetectedBeforeBeingCleared() throws {
+        let suite = "fingerpick.tests.saved"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let game = try #require(ScoreGame.all.first { $0.id == "skyjo" })
+        let player = Player(name: "Léa", colorHex: "#FFFFFF")
+        var match = CatalogMatch(players: [player])
+        defaults.set(try JSONEncoder().encode(match), forKey: SavedGame.key(game))
+        #expect(!SavedGame.hasScores(game, defaults: defaults))
+        match.rounds[0].entries[player.id] = [12, 1]
+        defaults.set(try JSONEncoder().encode(match), forKey: SavedGame.key(game))
+        #expect(SavedGame.hasScores(game, defaults: defaults))
+        SavedGame.clear(game, defaults: defaults)
+        #expect(!SavedGame.hasScores(game, defaults: defaults))
+    }
 }

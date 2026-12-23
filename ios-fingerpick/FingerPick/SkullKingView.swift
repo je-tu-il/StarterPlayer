@@ -36,7 +36,7 @@ struct SkullKingView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.05, green: 0.06, blue: 0.12).ignoresSafeArea()
+                Theme.felt.ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     // Mode Selector Pill
@@ -63,7 +63,7 @@ struct SkullKingView: View {
                             Text("Jeux")
                         }
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(Theme.gold)
                     }
                 }
                 
@@ -92,17 +92,17 @@ struct SkullKingView: View {
                                 Image(systemName: "chevron.down")
                                     .font(.system(size: 9, weight: .bold))
                             }
-                            .foregroundStyle(.cyan)
+                            .foregroundStyle(Theme.gold)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.cyan.opacity(0.16)))
+                            .background(Capsule().fill(Theme.gold.opacity(0.16)))
                         }
                         
                         Button {
                             showingLeaderboard = true
                         } label: {
                             Image(systemName: "trophy.fill")
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(Theme.gold)
                         }
                         
                         Button {
@@ -166,7 +166,7 @@ struct SkullKingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+        .background(Theme.deep)
     }
     
     // MARK: - Wizard View (Round by Round)
@@ -183,7 +183,7 @@ struct SkullKingView: View {
                         } label: {
                             Image(systemName: "chevron.left.circle.fill")
                                 .font(.system(size: 26))
-                                .foregroundStyle(currentRound > 1 ? Color.cyan : Color.white.opacity(0.15))
+                                .foregroundStyle(currentRound > 1 ? Theme.gold : Color.white.opacity(0.15))
                         }
                         .disabled(currentRound <= 1)
                         
@@ -196,7 +196,7 @@ struct SkullKingView: View {
                             
                             Text("\(currentRound) carte\(currentRound > 1 ? "s" : "") distribuée\(currentRound > 1 ? "s" : "")")
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.cyan)
+                                .foregroundStyle(Theme.gold)
                         }
                         
                         Spacer()
@@ -208,7 +208,7 @@ struct SkullKingView: View {
                         } label: {
                             Image(systemName: "chevron.right.circle.fill")
                                 .font(.system(size: 26))
-                                .foregroundStyle(currentRound < totalRounds ? Color.cyan : Color.white.opacity(0.15))
+                                .foregroundStyle(currentRound < totalRounds ? Theme.gold : Color.white.opacity(0.15))
                         }
                         .disabled(currentRound >= totalRounds)
                     }
@@ -246,7 +246,7 @@ struct SkullKingView: View {
                                 .foregroundStyle(wizardPhase == .bets ? .black : .white.opacity(0.7))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
-                                .background(Capsule().fill(wizardPhase == .bets ? Color.cyan : Color.white.opacity(0.08)))
+                                .background(Capsule().fill(wizardPhase == .bets ? Theme.gold : Color.white.opacity(0.08)))
                         }
                         
                         Button {
@@ -257,7 +257,7 @@ struct SkullKingView: View {
                                 .foregroundStyle(wizardPhase == .results ? .black : .white.opacity(0.7))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
-                                .background(Capsule().fill(wizardPhase == .results ? Color(red: 1.0, green: 0.35, blue: 0.45) : Color.white.opacity(0.08)))
+                                .background(Capsule().fill(wizardPhase == .results ? Color(hex: "#F0705A") : Color.white.opacity(0.08)))
                         }
                     }
                     .padding(.top, 4)
@@ -265,7 +265,7 @@ struct SkullKingView: View {
                 .padding(16)
                 .background(
                     RoundedRectangle(cornerRadius: 22)
-                        .fill(Color(red: 0.10, green: 0.12, blue: 0.22))
+                        .fill(Theme.deep)
                         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(0.1), lineWidth: 1))
                 )
                 .padding(.horizontal, 16)
@@ -321,7 +321,7 @@ struct SkullKingView: View {
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color.cyan))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.gold))
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -376,7 +376,7 @@ struct SkullKingView: View {
                         if let bet = data.bet {
                             Text("\(bet) \(bet == 0 ? "(Pari Zéro)" : "pli\(bet > 1 ? "s" : "")")")
                                 .font(.system(size: 13, weight: .black, design: .rounded))
-                                .foregroundStyle(.cyan)
+                                .foregroundStyle(Theme.gold)
                         } else {
                             Text("En attente")
                                 .font(.system(size: 12, weight: .medium))
@@ -413,7 +413,7 @@ struct SkullKingView: View {
                                         .frame(width: 44, height: 44)
                                         .background(
                                             RoundedRectangle(cornerRadius: 12)
-                                                .fill(data.bet == betValue ? Color.cyan : Color.white.opacity(0.12))
+                                                .fill(data.bet == betValue ? Theme.gold : Color.white.opacity(0.12))
                                         )
                                 }
                             }
@@ -451,7 +451,7 @@ struct SkullKingView: View {
                                             .frame(width: 44, height: 44)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 12)
-                                                    .fill(data.tricks == trickValue ? Color(red: 1.0, green: 0.35, blue: 0.45) : Color.white.opacity(0.12))
+                                                    .fill(data.tricks == trickValue ? Color(hex: "#F0705A") : Color.white.opacity(0.12))
                                             )
                                     }
                                 }
@@ -486,7 +486,7 @@ struct SkullKingView: View {
                         .foregroundStyle(.white.opacity(0.5))
                         .padding(.horizontal, 10)
                         .frame(width: 90, height: 46)
-                        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                        .background(Theme.deep)
                     
                     ForEach(players) { player in
                         VStack(spacing: 2) {
@@ -497,7 +497,7 @@ struct SkullKingView: View {
                                 .lineLimit(1)
                         }
                         .frame(width: 82, height: 46)
-                        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                        .background(Theme.deep)
                     }
                 }
                 
@@ -517,7 +517,7 @@ struct SkullKingView: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(width: 90, height: 44, alignment: .leading)
-                        .background(Color(red: 0.08, green: 0.10, blue: 0.18))
+                        .background(Theme.deep)
                         
                         // Player score for this round
                         ForEach(players) { player in
@@ -561,18 +561,18 @@ struct SkullKingView: View {
                 HStack(spacing: 0) {
                     Text("TOTAL")
                         .font(.system(size: 13, weight: .black, design: .rounded))
-                        .foregroundStyle(.cyan)
+                        .foregroundStyle(Theme.gold)
                         .padding(.horizontal, 10)
                         .frame(width: 90, height: 50, alignment: .leading)
-                        .background(Color(red: 0.10, green: 0.12, blue: 0.22))
+                        .background(Theme.deep)
                     
                     ForEach(players) { player in
                         let sheet = sheets[player.id] ?? SkullKingPlayerSheet()
                         Text("\(sheet.totalScore(upTo: totalRounds))")
                             .font(.system(size: 17, weight: .black, design: .rounded))
-                            .foregroundStyle(.cyan)
+                            .foregroundStyle(Theme.gold)
                             .frame(width: 82, height: 50)
-                            .background(Color.cyan.opacity(0.08))
+                            .background(Theme.gold.opacity(0.08))
                     }
                 }
             }
@@ -630,7 +630,7 @@ struct SkullKingDetailModal: View {
     
     var body: some View {
         ZStack {
-            Color(red: 0.08, green: 0.10, blue: 0.18).ignoresSafeArea()
+            Theme.deep.ignoresSafeArea()
             
             VStack(spacing: 20) {
                 // Header
@@ -667,7 +667,7 @@ struct SkullKingDetailModal: View {
                                         .font(.system(size: 17, weight: .black, design: .rounded))
                                         .foregroundStyle(data.bet == val ? .black : .white)
                                         .frame(width: 44, height: 44)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(data.bet == val ? Color.cyan : Color.white.opacity(0.12)))
+                                        .background(RoundedRectangle(cornerRadius: 12).fill(data.bet == val ? Theme.gold : Color.white.opacity(0.12)))
                                 }
                             }
                         }
@@ -692,7 +692,7 @@ struct SkullKingDetailModal: View {
                                         .font(.system(size: 17, weight: .black, design: .rounded))
                                         .foregroundStyle(data.tricks == val ? .black : .white)
                                         .frame(width: 44, height: 44)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(data.tricks == val ? Color(red: 1.0, green: 0.35, blue: 0.45) : Color.white.opacity(0.12)))
+                                        .background(RoundedRectangle(cornerRadius: 12).fill(data.tricks == val ? Color(hex: "#F0705A") : Color.white.opacity(0.12)))
                                 }
                             }
                         }
@@ -721,7 +721,7 @@ struct SkullKingDetailModal: View {
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Color.cyan))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.gold))
                 }
                 .padding(.horizontal, 20)
                 
@@ -745,7 +745,7 @@ struct SkullKingLeaderboardSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(red: 0.08, green: 0.10, blue: 0.16).ignoresSafeArea()
+                Theme.deep.ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: 14) {
@@ -767,7 +767,7 @@ struct SkullKingLeaderboardSheet: View {
                                 
                                 Text("\(item.score) pts")
                                     .font(.system(size: 22, weight: .black, design: .rounded))
-                                    .foregroundStyle(.cyan)
+                                    .foregroundStyle(Theme.gold)
                             }
                             .padding(14)
                             .background(
@@ -775,7 +775,7 @@ struct SkullKingLeaderboardSheet: View {
                                     .fill(Color.white.opacity(0.06))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 18)
-                                            .stroke(index == 0 ? Color.yellow.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
+                                            .stroke(index == 0 ? Theme.gold.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
                                     )
                             )
                         }
@@ -787,7 +787,7 @@ struct SkullKingLeaderboardSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fermer") { dismiss() }.foregroundStyle(.cyan)
+                    Button("Fermer") { dismiss() }.foregroundStyle(Theme.gold)
                 }
             }
         }
