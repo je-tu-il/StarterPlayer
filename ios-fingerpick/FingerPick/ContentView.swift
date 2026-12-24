@@ -8,10 +8,9 @@ struct ContentView: View {
     @State private var players: [Player]
 
     init() {
+        Roster.migrate()
         let data = UserDefaults.standard.data(forKey: "fingerpick.roster.v1") ?? Data()
-        var roster = (try? JSONDecoder().decode([Player].self, from: data)) ?? []
-        let wanted = roster.isEmpty ? 4 : 2
-        while roster.count < wanted { roster.append(.numbered(in: roster)) }
+        let roster = (try? JSONDecoder().decode([Player].self, from: data)) ?? []
         _players = State(initialValue: roster)
     }
 
@@ -36,6 +35,7 @@ struct ContentView: View {
                                     Button("Jeux", systemImage: "chevron.left") { screen = .gameSelection }
                                 }
                             }
+                            .tint(GameSkin.of(game).accent)
                     }
                 }
             case .yams, .yahtzee:
@@ -50,7 +50,7 @@ struct ContentView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: screen)
         .onChange(of: savedRoster) {
             guard let restored = try? JSONDecoder().decode([Player].self, from: savedRoster) else { return }
-            if restored != players, restored.count >= 2 { players = restored }
+            if restored != players { players = restored }
         }
         .onChange(of: players) {
             if let data = try? JSONEncoder().encode(players) { savedRoster = data }

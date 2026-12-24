@@ -1,20 +1,32 @@
 import Foundation
 import SwiftUI
 
-/// Premier écran : la roue est prête, sans menu ni réglage.
+/// Premier écran : on dit les prénoms, puis la roue ou les doigts choisissent qui commence.
 struct StartView: View {
     @Binding var screen: AppScreen
     @Binding var players: [Player]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("fingerpick.draws.v1") private var history = Data()
+    @AppStorage(Roster.groupsKey) private var groupsData = Data()
+    @AppStorage(Roster.profilesKey) private var profilesData = Data()
+    @StateObject private var speech = SpeechRecognizerManager()
+    @State private var showsWheel = false
     @State private var angle = 0.0
     @State private var spinning = false
     @State private var fingers: [Finger] = []
+    @State private var tooMany = false
     @State private var winner: Winner?
     @State private var drawTask: Task<Void, Never>?
     @State private var countdown = 0
     @State private var editing = false
+    @State private var edited: Player?
+    @State private var asking = false
+    @State private var typing = false
+    @State private var typed = ""
+    @State private var naming = false
+    @State private var groupName = ""
+    @State private var message: String?
 
     struct Winner: Equatable {
         let name: String?
@@ -26,23 +38,226 @@ struct StartView: View {
         GeometryReader { area in
             ZStack {
                 Theme.felt.ignoresSafeArea()
-                TouchSurface(onFingers: { update($0) }, onTap: { spin(in: area.size) })
-                    .ignoresSafeArea()
+                FingerCatcher(enabled: winner == nil && !spinning && !editing && edited == nil && !typing && !naming && message == nil,
+                              onFingers: { update($0) }, onTooMany: { stopDraw(); tooMany = true })
+                    .frame(width: 0, height: 0)
                     .accessibilityHidden(true)
 
-                if fingers.count >= 2 { fingerStage } else { wheelStage(in: area.size) }
+                if showsWheel { wheelStage(in: area.size) } else { namesStage(in: area.size) }
+                if fingers.count >= 2 { fingerStage }
+                if tooMany { tooManyStage(in: area.size) }
 
                 if let winner {
                     WinnerView(winner: winner, reduceMotion: reduceMotion, again: reset) { screen = .gameSelection }
                 }
             }
-            .coordinateSpace(.named("start"))
         }
         .sheet(isPresented: $editing) { PlayersSheet(players: $players) }
-        .onChange(of: scenePhase) { if scenePhase != .active, winner == nil { reset() } }
-        .onDisappear { drawTask?.cancel() }
+        .sheet(item: $edited) { player in
+            PlayerEditSheet(player: player) { updated in
+                if let index = players.firstIndex(where: { $0.id == updated.id }) { players[index] = updated; remember() }
+            } onDelete: { players.removeAll { $0.id == player.id } }
+        }
+        .alert("Ajouter un joueur", isPresented: $typing) {
+            TextField("Prénom", text: $typed)
+            Button("Ajouter") { add(typed); typed = "" }
+            Button("Annuler", role: .cancel) { typed = "" }
+        }
+        .alert("Nom du groupe", isPresented: $naming) {
+            TextField("Les copains du vendredi", text: $groupName)
+            Button("Garder") { keepGroup() }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("Il sera proposé en haut de cet écran.") }
+        .alert("FingerPick", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(message ?? "") }
+        .onChange(of: scenePhase) {
+            guard scenePhase != .active else { return }
+            speech.stopListening()
+            if winner == nil { reset() }
+        }
+        .onDisappear { drawTask?.cancel(); speech.stopListening() }
         .sensoryFeedback(.success, trigger: winner) { _, new in new != nil }
         .sensoryFeedback(.impact, trigger: fingers.count)
+        .sensoryFeedback(.impact, trigger: players.count)
+        .sensoryFeedback(.error, trigger: tooMany) { _, new in new }
+    }
+
+    // MARK: Prénoms
+
+    private var groups: [PlayerGroup] { Roster.decode(groupsData) }
+    private var profiles: [Player] { Roster.decode(profilesData) }
+    private var absent: [Player] {
+        profiles.filter { known in !players.contains { $0.id == known.id || Roster.same($0.name, known.name) } }
+    }
+
+    private func namesStage(in size: CGSize) -> some View {
+        VStack(spacing: 14) {
+            HStack {
+                Text("Qui joue ?").font(Theme.title(34)).foregroundStyle(Theme.cream)
+                Spacer()
+                Button("Jeux") { players = Roster.filled(players); screen = .gameSelection }
+                    .font(Theme.title(18))
+                    .foregroundStyle(Theme.gold)
+                    .frame(minWidth: 56, minHeight: 44)
+                    .accessibilityIdentifier("start.games")
+            }
+            .padding(.horizontal, 20)
+            if !groups.isEmpty || players.count >= 2 { groupStrip }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+                        ForEach(players) { player in seat(player) }
+                        if players.count < Roster.limit {
+                            Button { typing = true } label: {
+                                VStack(spacing: 6) {
+                                    Image(systemName: "plus").font(.title.weight(.heavy)).frame(height: 46)
+                                    Text("Ajouter").font(Theme.title(15))
+                                }
+                                .foregroundStyle(Theme.cream)
+                                .frame(maxWidth: .infinity, minHeight: 96)
+                                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.cream.opacity(0.35), style: StrokeStyle(lineWidth: 2, dash: [6, 6])))
+                            }
+                            .accessibilityLabel("Ajouter un joueur au clavier")
+                        }
+                    }
+                    if !absent.isEmpty {
+                        Text("Déjà venus").font(Theme.title(16)).foregroundStyle(Theme.cream.opacity(0.75))
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(absent.prefix(20)) { known in
+                                    Button { add(known.name) } label: {
+                                        HStack(spacing: 6) { PawnIcon(color: known.color, size: 20); Text(known.name).font(Theme.title(15)) }
+                                            .foregroundStyle(Theme.cream)
+                                            .padding(.horizontal, 12)
+                                            .frame(minHeight: 44)
+                                            .background(Theme.deep, in: Capsule())
+                                    }
+                                    .contextMenu {
+                                        Button("Oublier \(known.name)", systemImage: "trash", role: .destructive) {
+                                            profilesData = Roster.encode(profiles.filter { $0.id != known.id })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            if let error = speech.errorMessage {
+                Text(error).font(.system(.subheadline, design: .rounded)).foregroundStyle(Theme.gold).padding(.horizontal, 20)
+            }
+            VStack(spacing: 10) {
+                Button(action: microphone) {
+                    HStack(spacing: 12) {
+                        Image(systemName: speech.isListening ? "waveform" : "mic.fill")
+                            .symbolEffect(.variableColor.iterative, isActive: speech.isListening && !reduceMotion)
+                        Text(speech.isListening ? "J'écoute, dites vos prénoms" : "Dire les prénoms").minimumScaleFactor(0.7).lineLimit(1)
+                    }
+                }
+                .buttonStyle(TokenButton(fill: speech.isListening ? Color(hex: "#F0705A") : Theme.cream))
+                .disabled(asking)
+                Button("Lancer la roue") { spin(in: size) }
+                    .buttonStyle(TokenButton())
+                    .opacity(players.count < 2 ? 0.45 : 1)
+                    .disabled(players.count < 2)
+                Text("Ou gardez chacun un doigt posé sur l'écran, jusqu'à cinq.")
+                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Theme.cream)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func seat(_ player: Player) -> some View {
+        Button { edited = player } label: {
+            VStack(spacing: 6) {
+                Pawn().fill(Theme.ink.opacity(0.85)).frame(width: 44, height: 46)
+                Text(player.name).font(Theme.title(16)).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 96)
+            .background(player.color, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .overlay(alignment: .topTrailing) {
+            Button { withAnimation(reduceMotion ? nil : .snappy) { players.removeAll { $0.id == player.id } } } label: {
+                Image(systemName: "xmark").font(.caption.weight(.black)).foregroundStyle(Theme.ink)
+                    .frame(width: 40, height: 40, alignment: .center)
+            }
+            .accessibilityLabel("Retirer \(player.name)")
+        }
+        .transition(.scale.combined(with: .opacity))
+    }
+
+    private var groupStrip: some View {
+        let current = Roster.group(for: players, in: groups)
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(groups) { group in
+                    Button { withAnimation(reduceMotion ? nil : .snappy) { players = group.players } } label: {
+                        HStack(spacing: 8) {
+                            HStack(spacing: -8) { ForEach(group.players.prefix(4)) { PawnIcon(color: $0.color, size: 22) } }
+                            Text(group.name).font(Theme.title(16)).lineLimit(1)
+                        }
+                        .foregroundStyle(current?.id == group.id ? Theme.ink : Theme.cream)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(current?.id == group.id ? Theme.cream : Theme.deep, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .contextMenu {
+                        if players.count >= 2, current == nil {
+                            Button("Remplacer par la table actuelle", systemImage: "arrow.triangle.2.circlepath") {
+                                groupsData = Roster.encode(groups.map { $0.id == group.id ? PlayerGroup(id: $0.id, name: $0.name, players: players) : $0 })
+                            }
+                        }
+                        Button("Supprimer ce groupe", systemImage: "trash", role: .destructive) {
+                            groupsData = Roster.encode(groups.filter { $0.id != group.id })
+                        }
+                    }
+                }
+                if current == nil, players.count >= 2, !players.allSatisfy({ $0.name.hasPrefix("Joueur ") }) {
+                    Button { groupName = Roster.title(for: players); naming = true } label: {
+                        Label("Garder ce groupe", systemImage: "square.and.arrow.down")
+                            .font(Theme.title(16)).foregroundStyle(Theme.gold).padding(.horizontal, 14).frame(minHeight: 48)
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold, lineWidth: 2))
+                    }
+                }
+                Button { editing = true } label: {
+                    Image(systemName: "arrow.up.arrow.down").font(.headline).foregroundStyle(Theme.cream).frame(width: 48, height: 48)
+                }
+                .accessibilityLabel("Changer l'ordre, sauvegarder")
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private func add(_ name: String) {
+        withAnimation(reduceMotion ? nil : .snappy) { players = Roster.adding(name, to: players, profiles: profiles) }
+        remember()
+    }
+
+    private func remember() { profilesData = Roster.encode(Roster.remembering(players, in: profiles)) }
+
+    private func keepGroup() {
+        let name = groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let group = PlayerGroup(name: name.isEmpty ? Roster.title(for: players) : String(name.prefix(40)), players: players)
+        groupsData = Roster.encode(Array(([group] + groups).prefix(20)))
+    }
+
+    private func microphone() {
+        if speech.isListening { speech.stopListening(); return }
+        asking = true
+        Task { @MainActor in
+            defer { asking = false }
+            let granted = await speech.requestAuthorization()
+            guard scenePhase == .active else { return }
+            if granted { speech.startListening(contextualNames: profiles.map(\.name), onNameDetected: add) }
+            else { message = "Autorise le microphone et la reconnaissance vocale dans Réglages, ou tape les prénoms." }
+        }
     }
 
     // MARK: Roue
@@ -50,23 +265,21 @@ struct StartView: View {
     private func wheelStage(in size: CGSize) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Qui commence ?").font(Theme.title(30)).foregroundStyle(Theme.cream).allowsHitTesting(false)
+                Button { reset(); showsWheel = false } label: {
+                    Label("Joueurs", systemImage: "chevron.left").font(Theme.title(18)).foregroundStyle(Theme.gold).frame(minHeight: 44)
+                }
                 Spacer()
-                Button("Jeux") { screen = .gameSelection }
-                    .font(Theme.title(18))
-                    .foregroundStyle(Theme.gold)
-                    .frame(minWidth: 56, minHeight: 44)
-                    .accessibilityIdentifier("start.games")
             }
-            Spacer(minLength: 12)
+            Text("Qui commence ?").font(Theme.title(34)).foregroundStyle(Theme.cream)
+            Spacer(minLength: 40)
             ZStack {
-                WheelView(players: players, angle: angle).allowsHitTesting(false)
+                WheelView(players: players, angle: angle)
                 Button("Lancer") { spin(in: size) }
                     .font(Theme.title(17))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 88, height: 88)
                     .background(Theme.cream, in: Circle())
-                    .accessibilityLabel("Lancer la roue")
+                    .accessibilityLabel("Relancer la roue")
                 Pawn()
                     .fill(Theme.gold)
                     .stroke(Theme.ink, lineWidth: 3)
@@ -79,53 +292,22 @@ struct StartView: View {
             }
             .aspectRatio(1, contentMode: .fit)
             Spacer(minLength: 12)
-            Text(players.count > 5 ? "Touche la roue." : "Touche la roue, ou posez chacun un doigt.")
-                .font(.system(.headline, design: .rounded))
-                .foregroundStyle(Theme.cream)
-                .multilineTextAlignment(.center)
-                .allowsHitTesting(false)
-            HStack(spacing: 10) {
-                round("minus", "Enlever un joueur", disabled: players.count <= 2) { players.removeLast() }
-                Button { editing = true } label: {
-                    HStack(spacing: 8) {
-                        HStack(spacing: -7) {
-                            ForEach(players.prefix(5)) { PawnIcon(color: $0.color, size: 24) }
-                        }
-                        Text("\(players.count) joueurs").font(Theme.title(18))
-                    }
-                    .foregroundStyle(Theme.cream)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Theme.deep, in: RoundedRectangle(cornerRadius: 16))
-                }
-                .accessibilityHint("Changer les prénoms")
-                round("plus", "Ajouter un joueur", disabled: players.count >= 24) { players.append(.numbered(in: players)) }
-            }
-            .padding(.top, 14)
         }
         .padding(20)
         .disabled(spinning)
     }
 
-    private func round(_ symbol: String, _ label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title2.weight(.heavy))
-                .foregroundStyle(Theme.cream)
-                .frame(width: 56, height: 56)
-                .background(Theme.deep, in: RoundedRectangle(cornerRadius: 16))
-                .opacity(disabled ? 0.4 : 1)
-        }
-        .disabled(disabled)
-        .accessibilityLabel(label)
-    }
-
     private func spin(in size: CGSize) {
         guard !spinning, winner == nil, players.count >= 2, let index = players.indices.randomElement() else { return }
+        speech.stopListening()
+        showsWheel = true
         let chosen = players[index]
         spinning = true
         let end = WheelMath.target(from: angle, index: index, count: players.count, jitter: Double.random(in: -0.35...0.35))
-        withAnimation(reduceMotion ? nil : .timingCurve(0.12, 0.7, 0.12, 1, duration: 3.6)) { angle = end }
         drawTask = Task { @MainActor in
+            // La roue doit être affichée avant de tourner.
+            do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+            withAnimation(reduceMotion ? nil : .timingCurve(0.12, 0.7, 0.12, 1, duration: 3.6)) { angle = end }
             do { try await Task.sleep(for: .seconds(reduceMotion ? 0.2 : 3.9)) } catch { return }
             spinning = false
             startWith(chosen)
@@ -145,25 +327,55 @@ struct StartView: View {
 
     private var fingerStage: some View {
         ZStack {
-            ForEach(fingers) { finger in
-                Circle()
-                    .fill(AppPalette.color(at: finger.id))
-                    .stroke(Theme.cream, lineWidth: 6)
-                    .frame(width: 116, height: 116)
-                    .position(finger.location)
+            Theme.felt
+            GeometryReader { full in
+                let origin = full.frame(in: .global).origin
+                ForEach(fingers) { finger in
+                    Circle()
+                        .fill(AppPalette.color(at: finger.id).opacity(0.35))
+                        .stroke(AppPalette.color(at: finger.id), lineWidth: 12)
+                        .frame(width: 150, height: 150)
+                        .phaseAnimator(reduceMotion ? [1] : [1, 1.12]) { view, scale in view.scaleEffect(scale) } animation: { _ in .easeInOut(duration: 0.5) }
+                        .position(x: finger.location.x - origin.x, y: finger.location.y - origin.y)
+                }
             }
-            Text(countdown > 0 ? "\(countdown)" : "")
-                .font(Theme.title(120))
-                .foregroundStyle(Theme.cream)
+            VStack(spacing: 6) {
+                Text(countdown > 0 ? "\(countdown)" : "").font(Theme.title(120))
+                Text("Ne bougez plus").font(Theme.title(22))
+            }
+            .foregroundStyle(Theme.cream)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
+    private func tooManyStage(in size: CGSize) -> some View {
+        ZStack {
+            Color(hex: "#F0705A").ignoresSafeArea()
+            VStack(spacing: 14) {
+                Spacer()
+                Text("Trop de doigts !").font(Theme.title(44)).multilineTextAlignment(.center)
+                Text("Un iPhone ne peut suivre que cinq doigts. À six ou plus, passez par la roue.")
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .multilineTextAlignment(.center)
+                Spacer()
+                Button(players.count >= 2 ? "Lancer la roue" : "Ajouter les prénoms") {
+                    tooMany = false
+                    if players.count >= 2 { spin(in: size) }
+                }
+                .buttonStyle(TokenButton(fill: Theme.ink, ink: Theme.cream))
+                Button("Réessayer à cinq") { tooMany = false }.font(Theme.title(18)).frame(minHeight: 48)
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(24)
+        }
+    }
+
     private func update(_ now: [Finger]) {
         guard winner == nil, !spinning else { return }
         let changed = now.map(\.id) != fingers.map(\.id)
+        if now.count >= 2 { tooMany = false; speech.stopListening() }
         fingers = now
         guard changed else { return }
         drawTask?.cancel()
@@ -186,15 +398,19 @@ struct StartView: View {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.45)) { winner = result }
     }
 
-    private func reset() {
+    private func stopDraw() {
         drawTask?.cancel()
-        spinning = false
         countdown = 0
         fingers = []
+    }
+
+    private func reset() {
+        stopDraw()
+        spinning = false
+        tooMany = false
         winner = nil
     }
 }
-
 private struct WinnerView: View {
     let winner: StartView.Winner
     let reduceMotion: Bool

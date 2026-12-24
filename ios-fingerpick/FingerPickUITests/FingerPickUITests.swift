@@ -27,7 +27,7 @@ final class FingerPickUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.buttons["Lancer la roue"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["start.games"].waitForExistence(timeout: 15))
         app.buttons["start.games"].tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -47,7 +47,16 @@ final class FingerPickUITests: XCTestCase {
     func testWheelAnnouncesAWinner() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.buttons["Lancer la roue"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["start.games"].waitForExistence(timeout: 15))
+        // Les prénoms peuvent rester d'un lancement précédent.
+        for name in ["Léa", "Tom"] where !app.buttons["Retirer \(name)"].exists {
+            app.buttons["Ajouter un joueur au clavier"].tap()
+            let field = app.alerts.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.typeText(name)
+            app.alerts.buttons["Ajouter"].tap()
+            XCTAssertTrue(app.buttons["Retirer \(name)"].waitForExistence(timeout: 5))
+        }
         app.buttons["Lancer la roue"].tap()
         XCTAssertTrue(app.buttons["Choisir un jeu"].waitForExistence(timeout: 10))
     }

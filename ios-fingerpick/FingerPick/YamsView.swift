@@ -34,7 +34,7 @@ struct YamsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Theme.felt.ignoresSafeArea()
+                SkinBackground(skin: .dice)
                 
                 VStack(spacing: 0) {
                     // Turn / Active Player Banner
@@ -110,7 +110,7 @@ struct YamsView: View {
                             Text("Jeux")
                         }
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(GameSkin.dice.accent)
                     }
                 }
                 
@@ -120,7 +120,7 @@ struct YamsView: View {
                             showingRankingSheet = true
                         } label: {
                             Image(systemName: "trophy.fill")
-                                .foregroundStyle(Theme.gold)
+                                .foregroundStyle(GameSkin.dice.accent)
                         }
                         
                         Button {
@@ -205,16 +205,16 @@ struct YamsView: View {
                         Image(systemName: "chevron.right")
                     }
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(GameSkin.dice.accent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(Capsule().fill(Theme.gold.opacity(0.15)))
+                    .background(Capsule().fill(GameSkin.dice.accent.opacity(0.15)))
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Theme.deep)
+        .background(GameSkin.dice.panel)
     }
     
     // MARK: - Table Header Row
@@ -229,7 +229,7 @@ struct YamsView: View {
             }
             .padding(.horizontal, 10)
             .frame(width: labelColWidth, height: 50)
-            .background(Theme.deep)
+            .background(GameSkin.dice.panel)
             
             // Player Columns
             ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
@@ -244,7 +244,7 @@ struct YamsView: View {
                         
                         Text(player.name)
                             .font(.system(size: 13, weight: isActive ? .black : .bold, design: .rounded))
-                            .foregroundStyle(isActive ? Theme.gold : .white)
+                            .foregroundStyle(isActive ? GameSkin.dice.accent : .white)
                             .lineLimit(1)
                     }
                     
@@ -254,7 +254,7 @@ struct YamsView: View {
                     }
                 }
                 .frame(width: playerColWidth, height: 50)
-                .background(isActive ? Theme.gold.opacity(0.12) : Color.clear)
+                .background(isActive ? GameSkin.dice.accent.opacity(0.12) : Color.clear)
                 .id(player.id)
                 .onTapGesture {
                     withAnimation {
@@ -269,11 +269,11 @@ struct YamsView: View {
             } label: {
                 Image(systemName: "plus.circle.fill")
                     .font(.system(size: 20))
-                    .foregroundStyle(Theme.gold.opacity(0.8))
+                    .foregroundStyle(GameSkin.dice.accent.opacity(0.8))
                     .frame(width: 44, height: 50)
             }
         }
-        .background(Theme.deep)
+        .background(GameSkin.dice.panel)
     }
     
     // MARK: - Section Title Row
@@ -281,12 +281,12 @@ struct YamsView: View {
         HStack(spacing: 0) {
             Text(title)
                 .font(.system(size: 11, weight: .black, design: .rounded))
-                .foregroundStyle(Theme.gold.opacity(0.85))
+                .foregroundStyle(GameSkin.dice.accent.opacity(0.85))
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(height: 28)
-        .background(Theme.gold.opacity(0.08))
+        .background(GameSkin.dice.accent.opacity(0.08))
     }
     
     // MARK: - Category Row
@@ -301,7 +301,7 @@ struct YamsView: View {
             }
             .padding(.horizontal, 10)
             .frame(width: labelColWidth, height: 42, alignment: .leading)
-            .background(Theme.deep)
+            .background(GameSkin.dice.panel)
             
             // Player score cells
             ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
@@ -315,7 +315,7 @@ struct YamsView: View {
                     ZStack {
                         if isActive {
                             RoundedRectangle(cornerRadius: 6)
-                                .stroke(Theme.gold.opacity(0.35), lineWidth: 1)
+                                .stroke(GameSkin.dice.accent.opacity(0.35), lineWidth: 1)
                                 .padding(2)
                         }
                         
@@ -338,7 +338,7 @@ struct YamsView: View {
                         }
                     }
                     .frame(width: playerColWidth, height: 42)
-                    .background(isActive ? Theme.gold.opacity(0.06) : Color.white.opacity(0.02))
+                    .background(isActive ? GameSkin.dice.accent.opacity(0.06) : Color.white.opacity(0.02))
                 }
                 .buttonStyle(.plain)
             }
@@ -359,14 +359,14 @@ struct YamsView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Prime (+35 pts)")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(GameSkin.dice.accent)
                 Text("si ≥ 63")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.white.opacity(0.45))
             }
             .padding(.horizontal, 10)
             .frame(width: labelColWidth, height: 42, alignment: .leading)
-            .background(Theme.deep)
+            .background(GameSkin.dice.panel)
             
             ForEach(players) { player in
                 let sheet = sheets[player.id] ?? YamsPlayerSheet()
@@ -376,7 +376,7 @@ struct YamsView: View {
                 VStack(spacing: 1) {
                     Text(bonus > 0 ? "+35" : "0")
                         .font(.system(size: 13, weight: .black, design: .rounded))
-                        .foregroundStyle(bonus > 0 ? Theme.gold : .white.opacity(0.35))
+                        .foregroundStyle(bonus > 0 ? GameSkin.dice.accent : .white.opacity(0.35))
                     
                     // Show progress delta towards 63 pts
                     if sheet.upperTotal < 63 {
@@ -386,7 +386,7 @@ struct YamsView: View {
                     }
                 }
                 .frame(width: playerColWidth, height: 42)
-                .background(Theme.gold.opacity(bonus > 0 ? 0.08 : 0.02))
+                .background(GameSkin.dice.accent.opacity(bonus > 0 ? 0.08 : 0.02))
             }
             Spacer()
         }
@@ -411,7 +411,7 @@ struct YamsView: View {
             }
             .padding(.horizontal, 10)
             .frame(width: labelColWidth, height: 40, alignment: .leading)
-            .background(Theme.deep)
+            .background(GameSkin.dice.panel)
             
             ForEach(players) { player in
                 let sheet = sheets[player.id] ?? YamsPlayerSheet()
@@ -434,25 +434,25 @@ struct YamsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("TOTAL GÉNÉRAL")
                     .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(GameSkin.dice.accent)
             }
             .padding(.horizontal, 10)
             .frame(width: labelColWidth, height: 50, alignment: .leading)
-            .background(Theme.deep)
+            .background(GameSkin.dice.panel)
             
             ForEach(players) { player in
                 let sheet = sheets[player.id] ?? YamsPlayerSheet()
                 VStack(spacing: 1) {
                     Text("\(sheet.grandTotal)")
                         .font(.system(size: 17, weight: .black, design: .rounded))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(GameSkin.dice.accent)
                     
                     Text("\(sheet.completedCount)/13")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.45))
                 }
                 .frame(width: playerColWidth, height: 50)
-                .background(Theme.gold.opacity(0.08))
+                .background(GameSkin.dice.accent.opacity(0.08))
             }
             Spacer()
         }
@@ -522,7 +522,7 @@ struct YamsView: View {
                     }
                     .buttonStyle(.borderless)
                 }
-                .foregroundStyle(Theme.gold)
+                .foregroundStyle(GameSkin.dice.accent)
                 .frame(width: playerColWidth, height: 60)
             }
         }
@@ -579,7 +579,7 @@ struct YamsScoreInputSheet: View {
     
     var body: some View {
         ZStack {
-            Theme.deep.ignoresSafeArea()
+            GameSkin.dice.panel.ignoresSafeArea()
             
             VStack(spacing: 18) {
                 // Header
@@ -683,7 +683,7 @@ struct YamsScoreInputSheet: View {
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Theme.gold))
+                    .background(RoundedRectangle(cornerRadius: 16).fill(GameSkin.dice.accent))
                 }
                 .padding(.horizontal, 20)
             }
@@ -716,7 +716,7 @@ struct YamsScoreInputSheet: View {
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(Color.white.opacity(0.10))
-                                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.4), lineWidth: 1))
+                                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(GameSkin.dice.accent.opacity(0.4), lineWidth: 1))
                                 )
                             }
                         }
@@ -764,7 +764,7 @@ struct YamsScoreInputSheet: View {
                             Text("Saisie manuelle précise (Pavé numérique)")
                         }
                         .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(GameSkin.dice.accent)
                         .padding(.top, 4)
                     }
                 }
@@ -787,7 +787,7 @@ struct YamsLeaderboardSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Theme.deep.ignoresSafeArea()
+                GameSkin.dice.panel.ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: 14) {
@@ -815,7 +815,7 @@ struct YamsLeaderboardSheet: View {
                                 
                                 Text("\(item.sheet.grandTotal) pts")
                                     .font(.system(size: 22, weight: .black, design: .rounded))
-                                    .foregroundStyle(Theme.gold)
+                                    .foregroundStyle(GameSkin.dice.accent)
                             }
                             .padding(14)
                             .background(
@@ -823,7 +823,7 @@ struct YamsLeaderboardSheet: View {
                                     .fill(Color.white.opacity(0.06))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 18)
-                                            .stroke(index == 0 ? Theme.gold.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
+                                            .stroke(index == 0 ? GameSkin.dice.accent.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1.5)
                                     )
                             )
                         }
@@ -836,7 +836,7 @@ struct YamsLeaderboardSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fermer") { dismiss() }
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(GameSkin.dice.accent)
                 }
             }
         }

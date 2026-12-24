@@ -2,18 +2,14 @@ import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Prénoms au clavier ou à la voix. Tout ce qui est rare (groupe, sauvegarde) reste en bas.
+/// Ordre de la table, prénoms au clavier et sauvegarde.
 struct PlayersSheet: View {
     @Binding var players: [Player]
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("fingerpick.voiceNames.v1") private var recentData = Data()
-    @AppStorage("fingerpick.voiceGroup.v1") private var groupData = Data()
-    @StateObject private var speech = SpeechRecognizerManager()
+    @AppStorage(Roster.profilesKey) private var profilesData = Data()
     @FocusState private var typing: Bool
     @State private var name = ""
     @State private var edited: Player?
-    @State private var asking = false
     @State private var message: String?
     @State private var exporting = false
     @State private var importing = false
@@ -25,18 +21,11 @@ struct PlayersSheet: View {
             List {
                 Group {
                     Section {
-                        HStack {
-                            TextField("Prénom", text: $name)
-                                .focused($typing)
-                                .submitLabel(.done)
-                                .onSubmit { add(name); name = ""; typing = true }
-                            Button(speech.isListening ? "Arrêter" : "Dicter", systemImage: speech.isListening ? "stop.fill" : "mic.fill", action: microphone)
-                                .buttonStyle(.borderless)
-                                .disabled(asking)
-                        }
-                        .frame(minHeight: 44)
-                        if speech.isListening { Text("Dites vos prénoms, l'un après l'autre.") }
-                        if let error = speech.errorMessage { Text(error) }
+                        TextField("Prénom", text: $name)
+                            .focused($typing)
+                            .submitLabel(.done)
+                            .onSubmit { add(name); name = ""; typing = true }
+                            .frame(minHeight: 44)
                         ForEach(suggestions, id: \.self) { suggestion in
                             Button(suggestion) { add(suggestion); name = "" }
                         }
@@ -52,11 +41,7 @@ struct PlayersSheet: View {
                             }
                         }
                         .onMove { players.move(fromOffsets: $0, toOffset: $1) }
-                        .onDelete { offsets in if players.count - offsets.count >= 2 { players.remove(atOffsets: offsets) } }
-                    }
-                    Section {
-                        Button("Garder ce groupe") { groupData = (try? JSONEncoder().encode(players)) ?? groupData; message = "Groupe gardé." }
-                        if let group { Button("Reprendre \(group.map(\.name).joined(separator: ", "))") { players = group } }
+                        .onDelete { offsets in players.remove(atOffsets: offsets) }
                     }
                     Section("Sauvegarde") {
                         Button("Exporter joueurs et scores") { backup = ScoreBackup(); exporting = true }
@@ -91,17 +76,9 @@ struct PlayersSheet: View {
                 Button("Annuler", role: .cancel) { restoring = nil }
             }
         }
-        .onChange(of: typing) { if typing { speech.stopListening() } }
-        .onChange(of: scenePhase) { if scenePhase != .active { speech.stopListening() } }
-        .onDisappear { speech.stopListening() }
     }
 
-    private var group: [Player]? {
-        guard let saved = try? JSONDecoder().decode([Player].self, from: groupData), saved.count >= 2, saved != players else { return nil }
-        return saved
-    }
-
-    private var recent: [String] { (try? JSONDecoder().decode([String].self, from: recentData)) ?? [] }
+    private var recent: [String] { (Roster.decode(profilesData) as [Player]).map(\.name) }
 
     private var suggestions: [String] {
         guard typing || !name.isEmpty else { return [] }
@@ -112,36 +89,14 @@ struct PlayersSheet: View {
         return Array(matching.prefix(4))
     }
 
-    /// Un vrai prénom remplace d'abord un « Joueur 3 » avant d'agrandir la table.
     private func add(_ value: String) {
-        let clean = String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
-        guard !clean.isEmpty, !players.contains(where: { $0.name.caseInsensitiveCompare(clean) == .orderedSame }) else { return }
-        if let index = players.firstIndex(where: { $0.name.hasPrefix("Joueur ") }) {
-            players[index].name = clean
-        } else if players.count < 24 {
-            var player = Player.numbered(in: players)
-            player.name = clean
-            players.append(player)
-        }
-        let names = [clean] + recent.filter { $0.caseInsensitiveCompare(clean) != .orderedSame }
-        recentData = (try? JSONEncoder().encode(Array(names.prefix(60)))) ?? recentData
+        let profiles: [Player] = Roster.decode(profilesData)
+        players = Roster.adding(value, to: players, profiles: profiles)
+        profilesData = Roster.encode(Roster.remembering(players, in: profiles))
     }
 
     private func finish() {
         if !name.isEmpty { add(name) }
         dismiss()
-    }
-
-    private func microphone() {
-        if speech.isListening { speech.stopListening(); return }
-        typing = false
-        asking = true
-        Task { @MainActor in
-            defer { asking = false }
-            let granted = await speech.requestAuthorization()
-            guard scenePhase == .active, !typing else { return }
-            if granted { speech.startListening(contextualNames: recent, onNameDetected: add) }
-            else { message = "Autorise le microphone et la reconnaissance vocale dans Réglages, ou tape les prénoms." }
-        }
     }
 }

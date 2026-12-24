@@ -13,7 +13,8 @@ struct ScoreBackup: FileDocument {
     private static let yahtzeeKey = "fingerpick.yahtzee.v1"
     private static let skullKey = "fingerpick.skull.v1"
     private static var keys: [String] {
-        Array(catalogByKey.keys) + [rosterKey, historyKey, freeKey, yamsKey, yahtzeeKey, skullKey]
+        Array(catalogByKey.keys) + [rosterKey, historyKey, freeKey, yamsKey, yahtzeeKey, skullKey,
+                                    MarsView.key, Roster.groupsKey, Roster.profilesKey]
     }
     private static var catalogByKey: [String: ScoreGame] {
         Dictionary(uniqueKeysWithValues: ScoreGame.all.map { ("fingerpick.catalog.v1.\($0.id)", $0) })
@@ -86,6 +87,14 @@ struct ScoreBackup: FileDocument {
                 guard snapshot.sheets.values.allSatisfy({ sheet in
                     (0...12).contains(sheet.extraYahtzees) && sheet.scores.values.allSatisfy { (0...500).contains($0) }
                 }) else { throw BackupError.format }
+            case Roster.profilesKey:
+                guard try decoder.decode([Player].self, from: value).count <= 60 else { throw BackupError.format }
+            case Roster.groupsKey:
+                let groups = try decoder.decode([PlayerGroup].self, from: value)
+                guard groups.count <= 20, groups.allSatisfy({ validRoster($0.players) }) else { throw BackupError.format }
+            case MarsView.key:
+                let mars = try decoder.decode(MarsGame.self, from: value)
+                guard mars.boards.values.allSatisfy({ $0.stock.count == 6 && $0.production.count == 6 }) else { throw BackupError.format }
             case skullKey:
                 let snapshot = try decoder.decode(SkullKingView.Snapshot.self, from: value)
                 guard snapshot.sheets.values.allSatisfy({ sheet in

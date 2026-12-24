@@ -45,6 +45,8 @@ struct CatalogScoreView: View {
     @State private var selectedCell: Cell?
     @State private var confirmReset = false
     @State private var storageError = false
+    @State private var tallying = false
+    @State private var resets = 0
 
     init(game: ScoreGame, players: [Player]) {
         self.game = game
@@ -57,7 +59,93 @@ struct CatalogScoreView: View {
             ?? CatalogMatch(players: roster))
     }
 
+    private var skin: GameSkin { .of(game) }
+
     var body: some View {
+        content
+        .background(SkinBackground(skin: skin))
+        .toolbarBackground(skin.panel, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationTitle(game.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Menu {
+                Button("Nouvelle partie", systemImage: "arrow.counterclockwise", role: .destructive) {
+                    confirmReset = true
+                }
+            } label: {
+                Label("Options", systemImage: "ellipsis.circle")
+            }
+        }
+        .confirmationDialog("Effacer les scores de cette partie ?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Nouvelle partie", role: .destructive) {
+                SavedGame.clear(game)
+                match = CatalogMatch(players: roster)
+                resets += 1
+            }
+        }
+        .sheet(item: $selectedCell) { cell in
+            ScoreEntryView(title: cell.player.name, fields: game.fields, values: cell.values, focus: cell.field) { values in
+                guard let index = match.rounds.firstIndex(where: { $0.id == cell.roundID }) else { return }
+                match.rounds[index].entries[cell.player.id] = values
+            }
+        }
+        .onChange(of: match) {
+            do { saved = try JSONEncoder().encode(match) }
+            catch { storageError = true }
+        }
+        .alert("La sauvegarde a échoué", isPresented: $storageError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Les scores sont encore affichés. Réessayez après une modification.")
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if game.id == "terraforming" {
+            VStack(spacing: 0) {
+                Picker("Affichage", selection: $tallying) {
+                    Text("Partie en cours").tag(false)
+                    Text("Décompte final").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                if tallying { tally } else { MarsView(players: match.players, skin: skin).id(resets) }
+            }
+            .onChange(of: tallying) { if tallying { importMars() } }
+        } else if game.isFinalTally && match.rounds.count == 1 {
+            tally
+        } else {
+            rounds
+        }
+    }
+
+    private var tally: some View {
+        TallyView(game: game, skin: skin, match: $match) { player, field in
+            let values = match.rounds[0].entries[player.id]
+            selectedCell = Cell(roundID: match.rounds[0].id, player: player,
+                                values: values?.count == game.fields.count ? values : nil, field: field)
+        }
+    }
+
+    /// Le niveau de terraformation, les forêts et les M€ suivis pendant la partie arrivent déjà remplis.
+    private func importMars() {
+        guard let data = UserDefaults.standard.data(forKey: MarsView.key),
+              let mars = try? JSONDecoder().decode(MarsGame.self, from: data) else { return }
+        for player in match.players {
+            guard let board = mars.boards[player.id] else { continue }
+            var values = match.rounds[0].entries[player.id] ?? []
+            if values.count != game.fields.count { values = Array(repeating: 0, count: game.fields.count) }
+            values[0] = min(200, board.rating)
+            values[4] = min(100, board.forests)
+            values[7] = min(1000, board.stock[0])
+            match.rounds[0].entries[player.id] = values
+        }
+    }
+
+    private var rounds: some View {
         List {
             Group {
             Section {
@@ -75,13 +163,23 @@ struct CatalogScoreView: View {
 
             Section(game.rule.isSingle ? "Bilan" : "Classement provisoire") {
                 ForEach(rankedPlayers) { player in
-                    LabeledContent(player.name) {
+                    LabeledContent {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(game.display(match.total(for: player, game: game)))
+                                .font(skin.title(22))
+                                .foregroundStyle(player.id == rankedPlayers.first?.id && hasScores ? skin.accent : Theme.cream)
                                 .monospacedDigit()
                             if game.rule == .phase {
                                 Text("\(match.phases(for: player)) / 10 phases")
                                     .font(.caption)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            PawnIcon(color: player.color, size: 26)
+                            Text(player.name).font(skin.title(18))
+                            if player.id == rankedPlayers.first?.id && hasScores && !game.rule.isSingle {
+                                Image(systemName: "crown.fill").foregroundStyle(skin.accent).accessibilityLabel("En tête")
                             }
                         }
                     }
@@ -126,41 +224,15 @@ struct CatalogScoreView: View {
             }
             .disabled(match.rounds.last?.entries.isEmpty == true || match.rounds.count >= 500)
             }
-            .listRowBackground(Theme.deep)
+            .listRowBackground(skin.panel.opacity(0.94))
+            .foregroundStyle(Theme.cream)
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.felt)
-        .navigationTitle(game.title)
-        .toolbar {
-            Menu {
-                Button("Nouvelle partie", systemImage: "arrow.counterclockwise", role: .destructive) {
-                    confirmReset = true
-                }
-            } label: {
-                Label("Options", systemImage: "ellipsis.circle")
-            }
-        }
-        .confirmationDialog("Effacer les scores de cette partie ?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Nouvelle partie", role: .destructive) {
-                match = CatalogMatch(players: roster)
-            }
-        }
-        .sheet(item: $selectedCell) { cell in
-            ScoreEntryView(title: cell.player.name, fields: game.fields, values: cell.values) { values in
-                guard let index = match.rounds.firstIndex(where: { $0.id == cell.roundID }) else { return }
-                match.rounds[index].entries[cell.player.id] = values
-            }
-        }
-        .onChange(of: match) {
-            do { saved = try JSONEncoder().encode(match) }
-            catch { storageError = true }
-        }
-        .alert("La sauvegarde a échoué", isPresented: $storageError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Les scores sont encore affichés. Réessayez après une modification.")
-        }
+        .fontDesign(skin.design)
+        .tint(skin.accent)
     }
+
+    private var hasScores: Bool { match.rounds.contains { !$0.entries.isEmpty } }
 
     private var rankedPlayers: [Player] {
         match.players.sorted { first, second in
@@ -187,6 +259,7 @@ struct CatalogScoreView: View {
         let roundID: UUID
         let player: Player
         let values: [Int]?
+        var field: Int?
     }
 }
 
@@ -197,15 +270,18 @@ private struct ScoreEntryView: View {
     let onSave: ([Int]?) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var input: [String]
+    @FocusState private var focused: Int?
+    private let focus: Int?
 
-    init(title: String, fields: [ScoreField], values: [Int]?, onSave: @escaping ([Int]?) -> Void) {
+    init(title: String, fields: [ScoreField], values: [Int]?, focus: Int? = nil, onSave: @escaping ([Int]?) -> Void) {
         self.title = title
         self.fields = fields
         hadEntry = values != nil
+        self.focus = focus
         self.onSave = onSave
         _input = State(initialValue: fields.indices.map { index in
             guard let values, values.indices.contains(index) else { return "" }
-            return String(values[index])
+            return String(fields[index].isPenalty ? abs(values[index]) : values[index])
         })
     }
 
@@ -215,14 +291,22 @@ private struct ScoreEntryView: View {
                 ForEach(fields.indices, id: \.self) { index in
                     let field = fields[index]
                     if field.range == 0...1 {
-                        Toggle(field.label.replacingOccurrences(of: " (0 ou 1)", with: ""), isOn: Binding(
+                        Toggle(field.title, isOn: Binding(
                             get: { input[index] == "1" },
                             set: { input[index] = $0 ? "1" : "0" }
                         ))
                     } else {
                         VStack(alignment: .leading, spacing: 6) {
-                            TextField(field.label, text: $input[index], prompt: Text(String(max(0, field.range.lowerBound))))
-                                .keyboardType(field.range.lowerBound < 0 ? .numbersAndPunctuation : .numberPad)
+                            LabeledContent {
+                                TextField(field.title, text: $input[index], prompt: Text(String(max(0, field.range.lowerBound))))
+                                    .keyboardType(field.range.lowerBound < 0 && !field.isPenalty ? .numbersAndPunctuation : .numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .font(.title3.weight(.bold))
+                                    .focused($focused, equals: index)
+                            } label: {
+                                Text(field.title)
+                                if field.isPenalty { Text("retranché du total") } else if let hint = field.hint { Text(hint) }
+                            }
                             if !input[index].isEmpty && value(at: index) == nil {
                                 Text("Saisissez une valeur entre \(field.range.lowerBound) et \(field.range.upperBound).")
                                     .font(.caption)
@@ -244,6 +328,13 @@ private struct ScoreEntryView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Suivant") {
+                        let next = ((focused ?? -1) + 1..<max(fields.count, (focused ?? -1) + 1)).first { fields[$0].range != 0...1 }
+                        focused = next
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         onSave(fields.indices.compactMap { value(at: $0) })
@@ -252,6 +343,7 @@ private struct ScoreEntryView: View {
                     .disabled(fields.indices.contains { value(at: $0) == nil })
                 }
             }
+            .onAppear { focused = focus ?? fields.indices.first { fields[$0].range != 0...1 } }
         }
     }
 
@@ -260,7 +352,8 @@ private struct ScoreEntryView: View {
         let fallback = max(0, range.lowerBound)
         let normalized = input[index].trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: "−", with: "-")
-        guard let value = normalized.isEmpty ? fallback : Int(normalized), range.contains(value) else { return nil }
-        return value
+        guard let typed = normalized.isEmpty ? fallback : Int(normalized) else { return nil }
+        let value = fields[index].isPenalty ? -abs(typed) : typed
+        return range.contains(value) ? value : nil
     }
 }

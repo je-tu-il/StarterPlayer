@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import FingerPick
 
 @MainActor
@@ -143,5 +144,54 @@ struct ScoreAndDrawTests {
         #expect(SavedGame.hasScores(game, defaults: defaults))
         SavedGame.clear(game, defaults: defaults)
         #expect(!SavedGame.hasScores(game, defaults: defaults))
+    }
+
+    @Test func returningPlayersKeepTheirIdentity() {
+        let lea = Player(name: "Léa", colorHex: AppPalette.hex(at: 3))
+        var table = Roster.adding("lea", to: [], profiles: [lea])
+        #expect(table == [lea])
+        table = Roster.adding("LÉA", to: table, profiles: [lea])
+        #expect(table.count == 1)
+        table = Roster.adding("Tom", to: table, profiles: [lea])
+        let group = PlayerGroup(name: "Vendredi", players: table)
+        #expect(Roster.group(for: table.reversed(), in: [group]) == group)
+        #expect(Roster.group(for: [lea], in: [group]) == nil)
+        #expect(Roster.remembering(table, in: [lea]).map(\.name) == ["Léa", "Tom"])
+        #expect(Roster.filled([]).count == 2)
+    }
+
+    @Test func terraformingCountsAwardsAndTracksThePlanet() throws {
+        let mars = try game("terraforming")
+        #expect(mars.score([30, 2, 1, 1, 6, 9, 12, 40]) == 30 + 10 + 5 + 2 + 6 + 9 + 12)
+
+        let id = UUID()
+        var state = MarsGame()
+        state.temperature = -2
+        state.oxygen = 7
+        state.boards[id] = .init(rating: 20, forests: 0, stock: [3, 0, 0, 9, 4, 1], production: [-5, 1, 0, 2, 1, 0])
+        state.plantForest(by: id)
+        // L'oxygène passe à 8, ce qui réchauffe à 0 °C, ce qui pose un océan : trois points de terraformation.
+        #expect([state.oxygen, state.temperature, state.oceans] == [8, 0, 1])
+        #expect(state.board(id).rating == 23)
+        #expect(state.board(id).forests == 1)
+        state.produce(for: [id])
+        #expect(state.board(id).stock == [21, 1, 0, 3, 1, 5])
+        #expect(state.generation == 2)
+    }
+
+    @Test func everySkinSymbolExists() {
+        for game in ScoreGame.all {
+            for symbol in GameSkin.of(game).symbols where symbol != "skull" {
+                #expect(UIImage(systemName: symbol) != nil, "\(game.id) : \(symbol)")
+            }
+        }
+        for resource in MarsGame.Resource.allCases { #expect(UIImage(systemName: resource.symbol) != nil) }
+    }
+
+    @Test func plainGamesStayReachableBySearchOnly() throws {
+        #expect(try game("rami").usesPlainSheet)
+        #expect(try !game("skyjo").usesPlainSheet)
+        #expect(try game("azul").isFinalTally)
+        #expect(try !game("sushi-go").isFinalTally)
     }
 }

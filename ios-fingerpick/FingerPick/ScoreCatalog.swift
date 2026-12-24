@@ -26,10 +26,20 @@ enum ScoreRule: Equatable {
 struct ScoreField {
     let label: String
     let range: ClosedRange<Int>
+    var weight = 1
+    var hint: String?
 
-    init(_ label: String, _ range: ClosedRange<Int> = 0...100_000) {
+    init(_ label: String, _ range: ClosedRange<Int> = 0...100_000, weight: Int = 1, hint: String? = nil) {
         self.label = label
         self.range = range
+        self.weight = weight
+        self.hint = hint
+    }
+
+    /// Une pénalité se tape en positif : l'application la retranche elle-même.
+    var isPenalty: Bool { label.contains("négatif") }
+    var title: String {
+        label.replacingOccurrences(of: #" \((négatif|points négatifs|0 ou 1)\)"#, with: "", options: .regularExpression)
     }
 }
 
@@ -53,7 +63,38 @@ struct ScoreGame: Identifiable {
         self.labels = labels
     }
 
+    /// Les jeux qui se comptent une seule fois, à la fin, sur un tableau par catégories.
+    var isFinalTally: Bool {
+        if ["sushi-go", "sushi-go-party", "point-salad", "sea-salt", "lost-cities"].contains(id) { return false }
+        return id == "patchwork" || [.set, .qwixx, .clever, .encore].contains(rule)
+    }
+
+    /// Même feuille que les autres : ce jeu se trouve par la recherche et par son modèle, sans encombrer l'étagère.
+    var usesPlainSheet: Bool {
+        labels.isEmpty && [.points, .signed, .low, .signedLow, .ranks, .wins, .single].contains(rule)
+    }
+
+    static let models: [ScoreGame] = [
+        ScoreGame("model-high", "Le plus de points gagne", .cards, .signed, "Notez les points de chaque manche. Le plus grand total gagne."),
+        ScoreGame("model-low", "Le moins de points gagne", .cards, .signedLow, "Notez les points de chaque manche. Le plus petit total gagne."),
+        ScoreGame("model-wins", "Parties gagnées", .board, .wins, "Cochez la victoire à chaque partie."),
+        ScoreGame("model-ranks", "Classement", .board, .ranks, "Entrez la place de chacun, 1 pour le premier. Le plus petit total gagne."),
+        ScoreGame("model-team", "Score d'équipe", .board, .single, "Une seule ligne pour toute l'équipe."),
+    ]
+
     var fields: [ScoreField] {
+        if id == "terraforming" {
+            return [
+                ScoreField("Terraformation", 0...200, hint: "niveau final"),
+                ScoreField("Objectifs", 0...3, weight: 5, hint: "nombre, × 5"),
+                ScoreField("Récompenses 1er", 0...3, weight: 5, hint: "nombre, × 5"),
+                ScoreField("Récompenses 2e", 0...3, weight: 2, hint: "nombre, × 2"),
+                ScoreField("Forêts", 0...100, hint: "1 par tuile"),
+                ScoreField("Villes", 0...100, hint: "forêts voisines"),
+                ScoreField("Cartes", -50...200, hint: "points et jetons"),
+                ScoreField("M€ restants", 0...1000, weight: 0, hint: "en cas d'égalité"),
+            ]
+        }
         if !labels.isEmpty {
             return labels.map { ScoreField($0, rule == .set || rule == .signed ? -100_000...100_000 : 0...100_000) }
         }
@@ -100,7 +141,7 @@ struct ScoreGame: Identifiable {
         case .clever: return values.prefix(5).reduce(0, +) + values[5] * (values.prefix(5).min() ?? 0)
         case .encore: return values[0] + values[1] - 2 * values[2] + values[3]
         case .phase: return values[1]
-        default: return values.reduce(0, +)
+        default: return zip(values, fields).map { $0 * $1.weight }.reduce(0, +)
         }
     }
 
@@ -108,7 +149,7 @@ struct ScoreGame: Identifiable {
         rule == .chess ? (Double(points) / 2).formatted() : points.formatted()
     }
 
-    static let all: [ScoreGame] = [
+    static let all: [ScoreGame] = models + [
         ScoreGame("belote", "Belote", .cards, .points, "162 points de plis avec le dix de der, hors capot et annonces. Saisissez les points attribués après vérification du contrat.", labels: ["Points attribués", "Belote et rebelote"]),
         ScoreGame("coinche", "Coinche", .cards, .points, "Notez les points attribués à l’équipe après application de son contrat, de la coinche ou de la surcoinche.", labels: ["Points attribués", "Belote et rebelote"]),
         ScoreGame("tarot", "Tarot", .cards, .signed, "Saisissez les scores signés après le contrat et les primes. Les scores des joueurs doivent s’annuler sur chaque donne."),
@@ -210,7 +251,7 @@ struct ScoreGame: Identifiable {
         ScoreGame("everdell", "Everdell", .board, .set, "Décomptez cartes, bonus de cartes, événements et jetons de points.", labels: ["Cartes", "Bonus", "Événements", "Jetons"]),
         ScoreGame("parks", "PARKS", .board, .set, "Décomptez les parcs visités, photos, objectifs personnels et éventuels bonus de fin.", labels: ["Parcs", "Photos", "Objectifs", "Autres points"]),
         ScoreGame("quacks", "Les Charlatans de Belcastel", .board, .points, "Additionnez les points de chaudron et les points de fin prévus par votre édition.", labels: ["Chaudron", "Points de fin"]),
-        ScoreGame("terraforming", "Terraforming Mars", .board, .set, "Inscrivez le niveau de terraformation, les objectifs, les récompenses, les tuiles et les cartes.", labels: ["Terraformation", "Objectifs", "Récompenses", "Tuiles", "Cartes"]),
+        ScoreGame("terraforming", "Terraforming Mars", .board, .set, "Comptez les objectifs et récompenses en nombre : les points sont calculés. À égalité, le plus de M€ l’emporte."),
         ScoreGame("ark-nova", "Ark Nova", .board, .signed, "Saisissez la différence finale entre les valeurs des deux pistes calculée selon la règle après les bonus."),
         ScoreGame("dune-imperium", "Dune : Imperium", .board, .points, "Comptez alliances, conflits gagnés, cartes et récompenses. Le seuil déclenche la fin de manche.", target: 10),
         ScoreGame("clank", "Clank !", .board, .set, "Décomptez artefacts et objets, or, cartes et jeton de maîtrise. Seuls les joueurs admissibles au décompte sont classés.", labels: ["Artefact et objets", "Or", "Cartes", "Maîtrise"]),

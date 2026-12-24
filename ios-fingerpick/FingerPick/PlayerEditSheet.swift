@@ -3,7 +3,7 @@ import SwiftUI
 
 struct PlayerEditSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("fingerpick.voiceNames.v1") private var recentNamesData = Data()
+    @AppStorage(Roster.profilesKey) private var profilesData = Data()
     @State var player: Player
     var onSave: (Player) -> Void
     var onDelete: (() -> Void)? = nil
@@ -54,9 +54,7 @@ struct PlayerEditSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         player.name = String(trimmedName.prefix(40))
-                        var names = recentNames.filter { $0.caseInsensitiveCompare(player.name) != .orderedSame }
-                        names.insert(player.name, at: 0)
-                        recentNamesData = (try? JSONEncoder().encode(Array(names.prefix(60)))) ?? recentNamesData
+                        profilesData = Roster.encode(Roster.remembering([player], in: Roster.decode(profilesData)))
                         onSave(player)
                         dismiss()
                     }
@@ -69,7 +67,7 @@ struct PlayerEditSheet: View {
     private var trimmedName: String { player.name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var recentNames: [String] {
-        (try? JSONDecoder().decode([String].self, from: recentNamesData)) ?? []
+        (Roster.decode(profilesData) as [Player]).map(\.name)
     }
 
     private var suggestions: [String] {

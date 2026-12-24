@@ -16,12 +16,15 @@ struct GamesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     if query.isEmpty {
-                        shelf(recentIDs.isEmpty ? "Les classiques" : "Vos derniers jeux", games: first)
+                        shelf(recentIDs.isEmpty ? "Les classiques" : "Vos derniers jeux", games: first, removable: !recentIDs.isEmpty)
+                        shelf("Modèles simples", games: ScoreGame.models,
+                              note: "Beaucoup de jeux se comptent pareil. Cherche le nom du tien : il ouvre la bonne feuille.")
                         ForEach(ScoreCategory.allCases, id: \.self) { category in
-                            shelf(category.rawValue, games: sorted.filter { $0.category == category })
+                            shelf(category.rawValue, games: sorted.filter { $0.category == category && !$0.usesPlainSheet })
                         }
                     } else if found.isEmpty {
-                        Text("Aucun jeu à ce nom.").font(Theme.title(20)).foregroundStyle(Theme.cream).padding(.top, 40)
+                        Text("« \(query) » n'est pas encore connu.").font(Theme.title(20)).foregroundStyle(Theme.cream).padding(.top, 20)
+                        shelf("Prends un modèle", games: ScoreGame.models)
                     } else {
                         shelf("", games: found)
                     }
@@ -29,6 +32,7 @@ struct GamesView: View {
                 .padding(16)
             }
             .background(Theme.felt)
+            .onAppear { players = Roster.filled(players) }
             .navigationTitle("On joue à quoi ?")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Rechercher un jeu")
             .toolbar {
@@ -56,15 +60,29 @@ struct GamesView: View {
         }
     }
 
-    @ViewBuilder private func shelf(_ title: String, games: [ScoreGame]) -> some View {
+    @ViewBuilder private func shelf(_ title: String, games: [ScoreGame], removable: Bool = false, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if !title.isEmpty { Text(title).font(Theme.title(22)).foregroundStyle(Theme.cream) }
+            if let note { Text(note).font(.system(.subheadline, design: .rounded)).foregroundStyle(Theme.cream.opacity(0.85)) }
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(games) { game in
-                    Button { open(game) } label: { GameBox(game: game) }.buttonStyle(.plain)
+                    Button { open(game) } label: { GameBox(game: game) }
+                        .buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) {
+                            if removable {
+                                Button { forget(game) } label: {
+                                    Image(systemName: "xmark").font(.caption.weight(.black)).foregroundStyle(Theme.cream).frame(width: 44, height: 44)
+                                }
+                                .accessibilityLabel("Retirer \(game.title) des derniers jeux")
+                            }
+                        }
                 }
             }
         }
+    }
+
+    private func forget(_ game: ScoreGame) {
+        withAnimation { recentIDs = recentIDs.split(separator: ",").map(String.init).filter { $0 != game.id }.joined(separator: ",") }
     }
 
     private func open(_ game: ScoreGame) {
@@ -77,25 +95,22 @@ struct GamesView: View {
 private struct GameBox: View {
     let game: ScoreGame
 
-    private var color: Color {
-        switch game.category {
-        case .cards: Color(hex: "#F0705A")
-        case .dice: Theme.gold
-        case .board: Color(hex: "#8CC7E8")
-        }
-    }
+    private var skin: GameSkin { .of(game) }
 
     var body: some View {
         VStack(alignment: .leading) {
-            Image(systemName: game.category.icon + ".fill").font(.title2).accessibilityHidden(true)
+            SkinSymbol(name: skin.symbols[0], size: 30).foregroundStyle(skin.accent)
             Spacer(minLength: 8)
-            Text(game.title).font(Theme.title(19)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+            Text(game.title).font(skin.title(19)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
         }
-        .foregroundStyle(Theme.ink)
+        .foregroundStyle(Theme.cream)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
-        .background(color, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink.opacity(0.18)).frame(height: 5) }
+        .background(alignment: .bottomTrailing) {
+            SkinSymbol(name: skin.symbols[skin.symbols.count - 1], size: 92).foregroundStyle(skin.accent.opacity(0.16)).offset(x: 18, y: 18)
+        }
+        .background(skin.table)
+        .overlay(alignment: .bottom) { Rectangle().fill(skin.accent).frame(height: 5) }
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(game.title)
@@ -189,6 +204,7 @@ enum SavedGame {
     }
 
     static func hasScores(_ game: ScoreGame, defaults: UserDefaults = .standard) -> Bool {
+        if game.id == "terraforming", defaults.data(forKey: MarsView.key) != nil { return true }
         guard let data = defaults.data(forKey: key(game)), !data.isEmpty else { return false }
         switch game.rule {
         case .yams:
@@ -205,6 +221,7 @@ enum SavedGame {
 
     static func clear(_ game: ScoreGame, defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key(game))
+        if game.id == "terraforming" { defaults.removeObject(forKey: MarsView.key) }
     }
 }
 

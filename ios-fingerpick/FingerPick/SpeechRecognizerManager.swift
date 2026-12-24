@@ -21,7 +21,7 @@ final class SpeechRecognizerManager: ObservableObject {
 
     private let stopWords: Set<String> = [
         "moi", "c'est", "cest", "je", "mappelle", "m'appelle", "appelle", "suis",
-        "le", "la", "et", "un", "une", "ici", "bonjour", "salut", "joueur", "voici", "nom", "mon", "prenom", "pr�nom"
+        "le", "la", "et", "un", "une", "ici", "bonjour", "salut", "joueur", "voici", "nom", "mon", "prenom", "prénom"
     ]
 
     func requestAuthorization() async -> Bool {
@@ -39,7 +39,7 @@ final class SpeechRecognizerManager: ObservableObject {
         errorMessage = nil
         lastRecognizedWord = ""
         guard let speechRecognizer, speechRecognizer.isAvailable, speechRecognizer.supportsOnDeviceRecognition else {
-            errorMessage = "La dict�e locale est indisponible. Saisissez les pr�noms au clavier."
+            errorMessage = "La dictée locale est indisponible. Saisissez les prénoms au clavier."
             return
         }
 
@@ -52,7 +52,7 @@ final class SpeechRecognizerManager: ObservableObject {
             let input = audioEngine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
-                errorMessage = "Aucun microphone disponible. Saisissez les pr�noms au clavier."
+                errorMessage = "Aucun microphone disponible. Saisissez les prénoms au clavier."
                 stopListening()
                 return
             }
@@ -102,7 +102,7 @@ final class SpeechRecognizerManager: ObservableObject {
             isListening = true
         } catch {
             stopListening()
-            errorMessage = "Le microphone est indisponible. Saisissez les pr�noms au clavier."
+            errorMessage = "Le microphone est indisponible. Saisissez les prénoms au clavier."
         }
     }
 
