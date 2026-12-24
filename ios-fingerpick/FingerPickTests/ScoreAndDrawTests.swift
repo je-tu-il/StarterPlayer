@@ -181,6 +181,67 @@ struct ScoreAndDrawTests {
         #expect(state.generation == 2)
     }
 
+    @Test func formulasCountWhatIsOnTheTable() throws {
+        #expect(Formulas.science(3, 2, 1, jokers: 0) == 21)
+        #expect(Formulas.science(2, 2, 1, jokers: 1) == 26)
+        #expect(try game("7w").score([-1, 7, 0, 0, 0, 0, 1, 1, 1, 0]) == 11)
+        #expect(try game("akropolis").score([10, 2, 5, 0, 3, 1, 0, 0, 0, 0, 4]) == 27)
+        #expect(try game("patchwork").score([20, 1, -4]) == 19)
+        #expect(try game("ticket-ride").score([1, 1, 1, 1, 1, 1, 0, 12, -5, 0, 1]) == 56)
+        #expect(try game("sushi-go").score([3, 3, 4, 2, 6, 0]) == 33)
+        #expect(try game("catan").score([2, 3, 0, 1, 0, 0]) == 10)
+        #expect(try game("ark-nova").score([80, -92]) == -12)
+        #expect(try game("stone-spirit").score([1, 4, 3, 5, 3, 2]) == 37)
+        // Une ferme vide : sept catégories manquantes et deux personnes.
+        #expect(try game("agricola").score([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]) == -1)
+        var expedition = Array(repeating: 0, count: 18)
+        expedition.replaceSubrange(0..<3, with: [35, 1, 8])
+        #expect(try game("lost-cities").score(expedition) == 50)
+    }
+
+    @Test func dealsShareThePoints() {
+        // Garde faite de 8 avec deux bouts : (25 + 8) × 2.
+        let value = DealMath.tarot(points: 49, bouts: 2, multiplier: 2, petit: 0, handful: 0, slam: 0)
+        #expect(value == 66)
+        #expect(DealMath.tarotShares(value, players: 4, taker: 1, partner: nil) == [-66, 198, -66, -66])
+        for partner in 0..<5 { #expect(DealMath.tarotShares(value, players: 5, taker: 2, partner: partner).reduce(0, +) == 0) }
+        #expect(DealMath.tarot(points: 40, bouts: 1, multiplier: 1, petit: -1, handful: 20, slam: 0) == -66)
+
+        let won = DealMath.belote(points: 100, belote: 1, melds: (0, 0), pot: 81)
+        #expect(won.0 == 201)
+        #expect(won.1 == 62)
+        let lost = DealMath.belote(points: 70, belote: 0, melds: (0, 0), pot: 0)
+        #expect(lost.0 == 0)
+        #expect(lost.1 == 162)
+        let tie = DealMath.belote(points: 81, belote: 0, melds: (0, 0), pot: 0)
+        #expect(tie.1 == 81)
+        #expect(tie.pot == 81)
+        let made = DealMath.coinche(points: 100, contract: 90, coefficient: 1, belote: 0)
+        #expect(made.0 == 190)
+        #expect(made.1 == 62)
+        let down = DealMath.coinche(points: 80, contract: 110, coefficient: 2, belote: 0)
+        #expect(down.0 == 0)
+        #expect(down.1 == 380)
+    }
+
+    @Test func countersFindTheWinner() throws {
+        let ids = [UUID(), UUID()]
+        let realms = try #require(DuelGame.tracks["star-realms"])
+        var duel = DuelGame()
+        #expect(duel.winner(among: ids, in: realms) == nil)
+        duel.add(-60, to: ids[0], 0, in: realms)
+        #expect(duel.value(ids[0], 0, in: realms) == 0)
+        #expect(duel.winner(among: ids, in: realms) == ids[1])
+        let tokyo = try #require(DuelGame.tracks["king-tokyo"])
+        var fight = DuelGame()
+        fight.add(20, to: ids[0], 1, in: tokyo)
+        #expect(fight.winner(among: ids, in: tokyo) == ids[0])
+    }
+
+    @Test func everyGameHasItsOwnSkin() {
+        #expect(ScoreGame.all.filter { !GameSkin.hasOwn($0.id) }.map(\.id).isEmpty)
+    }
+
     @Test func everySkinSymbolExists() {
         for game in ScoreGame.all {
             for symbol in GameSkin.of(game).symbols where symbol != "skull" {

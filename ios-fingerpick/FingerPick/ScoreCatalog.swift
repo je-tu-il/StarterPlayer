@@ -66,12 +66,12 @@ struct ScoreGame: Identifiable {
     /// Les jeux qui se comptent une seule fois, à la fin, sur un tableau par catégories.
     var isFinalTally: Bool {
         if ["sushi-go", "sushi-go-party", "point-salad", "sea-salt", "lost-cities"].contains(id) { return false }
-        return id == "patchwork" || [.set, .qwixx, .clever, .encore].contains(rule)
+        return ["patchwork", "ark-nova", "stone-spirit"].contains(id) || [.set, .qwixx, .clever, .encore].contains(rule)
     }
 
     /// Même feuille que les autres : ce jeu se trouve par la recherche et par son modèle, sans encombrer l'étagère.
     var usesPlainSheet: Bool {
-        labels.isEmpty && [.points, .signed, .low, .signedLow, .ranks, .wins, .single].contains(rule)
+        labels.isEmpty && Formulas.fields[id] == nil && DuelGame.tracks[id] == nil && !["tarot", "catan"].contains(id) && [.points, .signed, .low, .signedLow, .ranks, .wins, .single].contains(rule)
     }
 
     static let models: [ScoreGame] = [
@@ -95,6 +95,7 @@ struct ScoreGame: Identifiable {
                 ScoreField("M€ restants", 0...1000, weight: 0, hint: "en cas d'égalité"),
             ]
         }
+        if let fields = Formulas.fields[id] { return fields }
         if !labels.isEmpty {
             return labels.map { ScoreField($0, rule == .set || rule == .signed ? -100_000...100_000 : 0...100_000) }
         }
@@ -131,6 +132,7 @@ struct ScoreGame: Identifiable {
         guard values.count == fields.count, zip(values, fields).allSatisfy({ pair in
             pair.1.range.contains(pair.0)
         }) else { return 0 }
+        if let points = Formulas.score(id, values) { return points }
         switch rule {
         case .skyjo:
             let failed = skyjoMinimum.map { values[0] > $0 || minimumCount > 1 } ?? false
@@ -188,14 +190,14 @@ struct ScoreGame: Identifiable {
         ScoreGame("tute", "Tute", .cards, .points, "Saisissez la valeur des plis, des chants et du dernier pli après chaque donne."),
         ScoreGame("mille-bornes", "Mille Bornes", .cards, .points, "Entrez les bornes et les bonus de manche après décompte des bottes et des conditions spéciales.", labels: ["Bornes", "Primes"]),
         ScoreGame("hanabi", "Hanabi", .cards, .single, "Additionnez la hauteur des cinq feux d’artifice pour obtenir le score coopératif sur 25. Un seul profil suffit."),
-        ScoreGame("sushi-go", "Sushi Go !", .cards, .set, "Totalisez les cartes de chaque manche. Ajoutez les puddings au dernier décompte, avec les éventuels points négatifs.", labels: ["Cartes de la manche", "Puddings (fin)"]),
+        ScoreGame("sushi-go", "Sushi Go !", .cards, .set, "Comptez vos cartes : paires, trios et raviolis sont calculés. Makis et puddings dépendent des autres joueurs.", labels: ["Cartes de la manche", "Puddings (fin)"]),
         ScoreGame("sushi-go-party", "Sushi Go Party !", .cards, .set, "Totalisez le menu choisi à chaque manche. Décomptez les desserts à la fin de la partie.", labels: ["Cartes de la manche", "Desserts (fin)"]),
         ScoreGame("point-salad", "Point Salad", .cards, .set, "Entrez un sous-total par carte de score, en incluant les pénalités imprimées."),
         ScoreGame("sea-salt", "Sea Salt & Paper", .cards, .set, "Calculez les points des familles puis les bonus de fin. Une victoire immédiate des sirènes se tranche à la table.", labels: ["Familles", "Bonus"]),
         ScoreGame("scout", "SCOUT", .cards, .signed, "Inscrivez les points gagnés moins les cartes restant en main après la fin de manche."),
         ScoreGame("llama", "Lama", .cards, .low, "Comptez les jetons de pénalité encore en possession de chacun après les reprises de jetons.", target: 40),
         ScoreGame("no-thanks", "Non merci !", .cards, .signedLow, "Additionnez la plus petite carte de chaque suite, puis retranchez les jetons conservés."),
-        ScoreGame("lost-cities", "Les Cités perdues", .cards, .set, "Saisissez chaque expédition après coût de départ, multiplicateur de paris et prime éventuelle."),
+        ScoreGame("lost-cities", "Les Cités perdues", .cards, .set, "Pour chaque expédition : somme des cartes, paris et nombre de cartes. Le coût de 20, les paris et la prime de 8 cartes sont calculés."),
         ScoreGame("battle-line", "Battle Line", .cards, .wins, "Attribuez 1 par partie gagnée. Le résultat se joue sur cinq drapeaux ou trois adjacents."),
         ScoreGame("radlands", "Radlands", .cards, .wins, "Suivez les victoires après destruction des trois camps adverses."),
         ScoreGame("star-realms", "Star Realms", .cards, .wins, "Notez la victoire lorsque l’autorité adverse a atteint zéro."),
@@ -216,7 +218,7 @@ struct ScoreGame: Identifiable {
         ScoreGame("triples-clever", "Très Futé à la puissance trois", .dice, .clever, "Saisissez les cinq sous-totaux de cette édition dans l’ordre de ses zones. Chaque renard rapporte le plus petit sous-total."),
         ScoreGame("zombie-dice", "Zombie Dice", .dice, .points, "Inscrivez les cerveaux conservés, ou zéro si trois tirs ont mis fin au tour.", target: 13),
         ScoreGame("cant-stop", "Can’t Stop", .dice, .wins, "Attribuez 1 au joueur qui ferme sa troisième colonne."),
-        ScoreGame("king-tokyo", "King of Tokyo", .dice, .wins, "Attribuez 1 au monstre à 20 points de victoire ou dernier en jeu."),
+        ScoreGame("king-tokyo", "King of Tokyo", .dice, .wins, "Suivez vie, étoiles et énergie. Le premier à 20 étoiles ou le dernier debout gagne."),
         ScoreGame("bang-dice", "Bang! Le Jeu de dés", .dice, .wins, "Attribuez 1 au camp vainqueur selon les rôles révélés."),
         ScoreGame("roll-through-ages", "Roll Through the Ages", .dice, .set, "Totalisez monuments et développements, puis retranchez les catastrophes.", labels: ["Monuments", "Développements", "Catastrophes (négatif)"]),
         ScoreGame("railroad-ink", "Railroad Ink", .dice, .set, "Saisissez les réseaux, routes et voies ferrées les plus longues, le centre, les objectifs de l’édition et les erreurs en négatif.", labels: ["Réseaux", "Route la plus longue", "Voie ferrée la plus longue", "Centre", "Objectifs", "Erreurs (négatif)"]),
@@ -224,13 +226,13 @@ struct ScoreGame: Identifiable {
         ScoreGame("cartographers", "Cartographers", .board, .set, "Inscrivez les deux objectifs actifs par saison, les pièces et les monstres en négatif.", labels: ["Objectif 1", "Objectif 2", "Pièces", "Monstres (négatif)"]),
         ScoreGame("bohnanza-dice", "Bohnanza : Le Jeu de dés", .dice, .points, "Saisissez les thunes gagnées grâce aux récoltes validées."),
         ScoreGame("qwingo", "Qwinto", .dice, .set, "Saisissez le score des rangées et pentagones, puis inscrivez les coups manqués à −5 chacun.", labels: ["Orange", "Jaune", "Violet", "Pentagones", "Coups manqués (points négatifs)"]),
-        ScoreGame("azul", "Azul", .board, .set, "Saisissez les points des poses et les pénalités du plancher, puis les bonus de lignes, colonnes et couleurs.", labels: ["Poses", "Plancher (négatif)", "Lignes", "Colonnes", "Couleurs"]),
+        ScoreGame("azul", "Azul", .board, .set, "Reportez la piste de score, puis le nombre de lignes, colonnes et couleurs complètes.", labels: ["Poses", "Plancher (négatif)", "Lignes", "Colonnes", "Couleurs"]),
         ScoreGame("azul-summer", "Azul : Pavillon d’été", .board, .set, "Saisissez la pose des tuiles, les pénalités et les bonus finaux d’étoiles et de numéros.", labels: ["Poses", "Pénalités (négatif)", "Étoiles", "Numéros"]),
         ScoreGame("azul-stained", "Azul : Les Vitraux de Sintra", .board, .set, "Saisissez les points de motifs et bonus de fin, puis la pénalité du verre brisé.", labels: ["Motifs", "Bonus final", "Verre brisé (négatif)"]),
         ScoreGame("carcassonne", "Carcassonne", .board, .set, "Saisissez villes, chemins, abbayes, prés et extensions retenues, avec leur décompte de fin.", labels: ["Villes", "Chemins", "Abbayes", "Prés", "Extensions"]),
-        ScoreGame("ticket-ride", "Les Aventuriers du Rail", .board, .set, "Saisissez les routes, les destinations réussies ou manquées et les primes prévues par la carte.", labels: ["Routes", "Destinations réussies", "Destinations manquées (négatif)", "Primes"]),
-        ScoreGame("catan", "Catan", .board, .points, "Comptez colonies, villes, cartes de victoire et cartes spéciales selon votre scénario.", target: 10),
-        ScoreGame("7w", "7 Wonders", .board, .set, "Décomptez conflits, pièces, merveille, bâtiments civils, commerce, guildes et sciences.", labels: ["Conflits", "Pièces", "Merveille", "Bâtiments civils", "Commerce", "Guildes", "Sciences"]),
+        ScoreGame("ticket-ride", "Les Aventuriers du Rail", .board, .set, "Comptez vos routes par longueur : les points sont calculés. Destinations manquées en moins.", labels: ["Routes", "Destinations réussies", "Destinations manquées (négatif)", "Primes"]),
+        ScoreGame("catan", "Catan", .board, .set, "Comptez vos colonies et vos villes : les points sont calculés. À 10 points pendant son tour, on gagne.", target: 10),
+        ScoreGame("7w", "7 Wonders", .board, .set, "Entrez le nombre de pièces et de symboles scientifiques : les points sont calculés.", labels: ["Conflits", "Pièces", "Merveille", "Bâtiments civils", "Commerce", "Guildes", "Sciences"]),
         ScoreGame("7w-duel", "7 Wonders Duel", .board, .set, "Calculez les points civils si aucune suprématie militaire ou scientifique n’a terminé la partie.", labels: ["Civil", "Science", "Commerce", "Guildes", "Merveilles", "Progrès", "Trésor", "Militaire"]),
         ScoreGame("distilled", "Distilled", .board, .set, "Inscrivez points de spiritueux, prix, améliorations et objectifs de distillerie.", labels: ["Spiritueux", "Prix", "Améliorations", "Objectifs", "Autres points"]),
         ScoreGame("wingspan", "Wingspan", .board, .set, "Entrez oiseaux, cartes bonus, objectifs, œufs, nourriture stockée et cartes glissées.", labels: ["Oiseaux", "Cartes bonus", "Objectifs", "Œufs", "Nourriture stockée", "Cartes glissées"]),
@@ -239,27 +241,27 @@ struct ScoreGame: Identifiable {
         ScoreGame("cascadia", "Cascadia", .board, .set, "Inscrivez les animaux par espèce, corridors par habitat, majorités et jetons Nature.", labels: ["Ours", "Wapitis", "Saumons", "Buses", "Renards", "Habitats", "Majorités", "Jetons Nature"]),
         ScoreGame("calico", "Calico", .board, .set, "Saisissez points des motifs, des chats et des boutons, prime arc-en-ciel comprise.", labels: ["Motifs", "Chats", "Boutons", "Arc-en-ciel"]),
         ScoreGame("harmonies", "Harmonies", .board, .set, "Décomptez chaque type de paysage et les cartes Animal, avec l’esprit de la nature si utilisé.", labels: ["Arbres", "Montagnes", "Bâtiments", "Champs", "Eau", "Animaux", "Esprit"]),
-        ScoreGame("akropolis", "Akropolis", .board, .set, "Entrez par quartier le produit de sa valeur par ses étoiles, puis ajoutez les pierres.", labels: ["Habitations", "Marchés", "Caserne", "Temples", "Jardins", "Pierres"]),
+        ScoreGame("akropolis", "Akropolis", .board, .set, "Entrez la valeur de chaque quartier et ses étoiles : la multiplication est faite.", labels: ["Habitations", "Marchés", "Caserne", "Temples", "Jardins", "Pierres"]),
         ScoreGame("kingdomino", "Kingdomino", .board, .set, "Inscrivez pour chaque domaine sa taille multipliée par ses couronnes, puis les bonus optionnels.", labels: ["Domaines", "Bonus optionnels"]),
         ScoreGame("patchwork", "Patchwork", .board, .signed, "Additionnez les boutons et l’éventuel bonus 7×7, puis retranchez 2 par case vide.", labels: ["Boutons", "Bonus 7×7", "Cases vides (points négatifs)"]),
         ScoreGame("splendor", "Splendor", .board, .points, "Comptez le prestige des développements et des nobles. À égalité, le moins de développements gagne.", target: 15),
         ScoreGame("splendor-duel", "Splendor Duel", .board, .wins, "Attribuez la victoire selon le seuil atteint en prestige total, en couronnes ou dans une couleur."),
         ScoreGame("stone-age", "L’Âge de pierre", .board, .set, "Saisissez les points de bâtiments, de cartes Civilisation et de ressources restantes.", labels: ["Bâtiments", "Civilisation", "Ressources"]),
-        ScoreGame("agricola", "Agricola", .board, .set, "Décomptez les catégories de ferme, les pénalités de cases vides, les aménagements et les bonus.", labels: ["Champs", "Pâturages", "Céréales", "Légumes", "Moutons", "Sangliers", "Bœufs", "Cases vides (négatif)", "Ferme", "Famille", "Bonus"]),
+        ScoreGame("agricola", "Agricola", .board, .set, "Comptez ce qu’il y a dans la ferme : le barème du jeu est appliqué, -1 compris quand il manque une catégorie.", labels: ["Champs", "Pâturages", "Céréales", "Légumes", "Moutons", "Sangliers", "Bœufs", "Cases vides (négatif)", "Ferme", "Famille", "Bonus"]),
         ScoreGame("caverna", "Caverna", .board, .set, "Décomptez animaux, cultures, aménagements, trésor et pénalités de pièces ou cases manquantes.", labels: ["Animaux", "Cultures", "Aménagements", "Trésor", "Pénalités (négatif)", "Autres points"]),
         ScoreGame("viticulture", "Viticulture", .board, .signed, "Inscrivez la valeur de la piste. Terminez l’année où le seuil de l’édition est atteint."),
         ScoreGame("everdell", "Everdell", .board, .set, "Décomptez cartes, bonus de cartes, événements et jetons de points.", labels: ["Cartes", "Bonus", "Événements", "Jetons"]),
         ScoreGame("parks", "PARKS", .board, .set, "Décomptez les parcs visités, photos, objectifs personnels et éventuels bonus de fin.", labels: ["Parcs", "Photos", "Objectifs", "Autres points"]),
         ScoreGame("quacks", "Les Charlatans de Belcastel", .board, .points, "Additionnez les points de chaudron et les points de fin prévus par votre édition.", labels: ["Chaudron", "Points de fin"]),
         ScoreGame("terraforming", "Terraforming Mars", .board, .set, "Comptez les objectifs et récompenses en nombre : les points sont calculés. À égalité, le plus de M€ l’emporte."),
-        ScoreGame("ark-nova", "Ark Nova", .board, .signed, "Saisissez la différence finale entre les valeurs des deux pistes calculée selon la règle après les bonus."),
+        ScoreGame("ark-nova", "Ark Nova", .board, .signed, "Entrez votre attrait, puis le plus petit attrait de la zone où se trouve votre marqueur Conservation. Le résultat peut être négatif."),
         ScoreGame("dune-imperium", "Dune : Imperium", .board, .points, "Comptez alliances, conflits gagnés, cartes et récompenses. Le seuil déclenche la fin de manche.", target: 10),
         ScoreGame("clank", "Clank !", .board, .set, "Décomptez artefacts et objets, or, cartes et jeton de maîtrise. Seuls les joueurs admissibles au décompte sont classés.", labels: ["Artefact et objets", "Or", "Cartes", "Maîtrise"]),
         ScoreGame("small-world", "Small World", .board, .points, "Additionnez les pièces de victoire obtenues après chaque tour."),
         ScoreGame("takenoko", "Takenoko", .board, .set, "Additionnez les objectifs réalisés et l’éventuelle carte Empereur. Appliquez le départage des objectifs panda à la table.", labels: ["Parcelles", "Jardinier", "Panda", "Empereur"]),
         ScoreGame("photosynthesis", "Photosynthesis", .board, .points, "Additionnez les jetons collectés et les points de lumière convertis selon la règle."),
         ScoreGame("camel-up", "Camel Up", .board, .signed, "Saisissez le total de livres égyptiennes après les paris et leurs pénalités."),
-        ScoreGame("stone-spirit", "Spirit Island", .board, .single, "Inscrivez le score coopératif calculé avec le niveau de difficulté, victoire ou défaite et état de l’île."),
+        ScoreGame("stone-spirit", "Spirit Island", .board, .single, "Un seul score pour l’équipe, calculé selon la difficulté, les cartes, les Dahans et la désolation."),
         ScoreGame("pandemic", "Pandemic", .board, .single, "Pour l’équipe, notez 1 pour une victoire après découverte des quatre remèdes, 0 pour une défaite."),
         ScoreGame("chess", "Échecs", .board, .chess, "Tournoi classique : saisissez 2 pour une victoire (1 point), 1 pour une nulle (½ point) ou 0 pour une défaite."),
         ScoreGame("go", "Go", .board, .chess, "Saisissez le score après le komi, en demi-points. Par exemple, saisissez 15 pour 7,5 points."),

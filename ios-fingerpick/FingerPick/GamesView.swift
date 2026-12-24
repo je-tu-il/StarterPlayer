@@ -109,6 +109,7 @@ private struct GameBox: View {
         .background(alignment: .bottomTrailing) {
             SkinSymbol(name: skin.symbols[skin.symbols.count - 1], size: 92).foregroundStyle(skin.accent.opacity(0.16)).offset(x: 18, y: 18)
         }
+        .background(MotifShape(motif: skin.motif).stroke(skin.accent.opacity(0.13), lineWidth: 1.5))
         .background(skin.table)
         .overlay(alignment: .bottom) { Rectangle().fill(skin.accent).frame(height: 5) }
         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -199,11 +200,12 @@ enum SavedGame {
         switch game.rule {
         case .skull: "fingerpick.skull.v1"
         case .yams: game.id == "yahtzee" ? "fingerpick.yahtzee.v1" : "fingerpick.yams.v1"
-        default: "fingerpick.catalog.v1.\(game.id)"
+        default: Formulas.storageKey(game.id)
         }
     }
 
     static func hasScores(_ game: ScoreGame, defaults: UserDefaults = .standard) -> Bool {
+        if defaults.data(forKey: DuelGame.key(game.id)) != nil { return true }
         if game.id == "terraforming", defaults.data(forKey: MarsView.key) != nil { return true }
         guard let data = defaults.data(forKey: key(game)), !data.isEmpty else { return false }
         switch game.rule {
@@ -221,6 +223,8 @@ enum SavedGame {
 
     static func clear(_ game: ScoreGame, defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: key(game))
+        defaults.removeObject(forKey: DuelGame.key(game.id))
+        defaults.removeObject(forKey: CatalogScoreView.potKey)
         if game.id == "terraforming" { defaults.removeObject(forKey: MarsView.key) }
     }
 }

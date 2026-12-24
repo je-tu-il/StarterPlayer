@@ -7,8 +7,10 @@ struct GameSkin {
     let accent: Color
     let symbols: [String]
     let design: Font.Design
+    var motif: Motif
 
-    init(_ table: String, _ panel: String, _ accent: String, _ symbols: [String], _ design: Font.Design = .rounded) {
+    init(_ table: String, _ panel: String, _ accent: String, _ symbols: [String], _ design: Font.Design = .rounded, motif: Motif = .diamonds) {
+        self.motif = motif
         self.table = Color(hex: table)
         self.panel = Color(hex: panel)
         self.accent = Color(hex: accent)
@@ -18,9 +20,9 @@ struct GameSkin {
 
     func title(_ size: CGFloat) -> Font { .system(size: size, weight: .black, design: design) }
 
-    static let pirate = GameSkin("#1A1418", "#3B2619", "#E9B44C", ["skull", "sailboat.fill", "flag.fill"], .serif)
+    static let pirate = GameSkin("#1A1418", "#3B2619", "#E9B44C", ["skull", "sailboat.fill", "flag.fill"], .serif, motif: .waves)
 
-    static let dice = GameSkin("#5B1D22", "#7A2A30", "#FFD98A", ["die.face.5.fill", "die.face.1.fill"])
+    static let dice = GameSkin("#5B1D22", "#7A2A30", "#FFD98A", ["die.face.5.fill", "die.face.1.fill"], motif: .dots)
 
     private static let byGame: [String: GameSkin] = [
         "skull-king": pirate,
@@ -95,11 +97,90 @@ struct GameSkin {
         "scrabble": GameSkin("#1C4A3B", "#2A6451", "#F3DDA9", ["a.square.fill", "e.square.fill", "w.square.fill"], .serif),
         "dixit": GameSkin("#33285A", "#4A3C7D", "#FFC4DA", ["moon.stars.fill", "hare.fill", "cloud.fill"], .serif),
         "codenames": GameSkin("#2A2F38", "#404856", "#FF8B72", ["eye.fill", "person.fill.questionmark"], .monospaced),
+        "model-high": GameSkin("#17443A", "#235C4F", "#FFD15C", ["arrow.up.circle.fill", "trophy.fill"]),
+        "model-low": GameSkin("#1D3557", "#2B4B78", "#8FE3FF", ["arrow.down.circle.fill", "trophy.fill"]),
+        "model-wins": GameSkin("#4A1D3A", "#672B52", "#FFC46B", ["checkmark.seal.fill", "trophy.fill"]),
+        "model-ranks": GameSkin("#3A2A12", "#553F1D", "#FFD36B", ["medal.fill", "list.number"]),
+        "model-team": GameSkin("#143F4F", "#1F5A6F", "#9BF0C4", ["person.3.fill", "flag.fill"]),
+        "belote": GameSkin("#0F4B3A", "#0A382B", "#FFC83D", ["suit.heart.fill", "suit.club.fill", "crown.fill"], .serif),
+        "coinche": GameSkin("#5A1622", "#762233", "#FFD98A", ["suit.spade.fill", "hand.raised.fill", "crown.fill"], .serif),
+        "tarot": GameSkin("#241A45", "#372A63", "#F0C96A", ["sun.max.fill", "moon.stars.fill", "crown.fill"], .serif),
+        "rami": GameSkin("#134A5A", "#1D6477", "#FFB38A", ["suit.diamond.fill", "rectangle.on.rectangle.fill"], .serif),
+        "president": GameSkin("#1A2B52", "#27407A", "#F5CF6B", ["crown.fill", "person.crop.circle.fill"], .serif),
+        "cabo": GameSkin("#123B4F", "#1C546E", "#C9A6FF", ["eye.fill", "sparkles"]),
+        "trio": GameSkin("#5B2A0E", "#7A3C18", "#FFD54A", ["3.circle.fill", "circle.grid.3x3.fill"]),
+        "five-crowns": GameSkin("#43194F", "#5D276C", "#FFD35E", ["crown.fill", "star.fill"], .serif),
+        "canasta": GameSkin("#0E4D4A", "#176966", "#FF9F7A", ["7.circle.fill", "rectangle.stack.fill"], .serif),
+        "cribbage": GameSkin("#4A2E16", "#674424", "#F2D9A0", ["circle.grid.3x3.fill", "suit.club.fill"], .serif),
+        "bridge": GameSkin("#1B3F2B", "#29593E", "#EADFB4", ["suit.spade.fill", "suit.heart.fill", "suit.diamond.fill"], .serif),
+        "hearts": GameSkin("#5C1027", "#7C1C38", "#FFB3C1", ["suit.heart.fill", "suit.spade.fill"], .serif),
+        "spades": GameSkin("#1A2230", "#2A3548", "#A9C7F0", ["suit.spade.fill", "bag.fill"], .serif),
+        "euchre": GameSkin("#1D4027", "#2C5A39", "#F0B95A", ["suit.club.fill", "star.fill"], .serif),
+        "gin": GameSkin("#0F4A52", "#19656F", "#BFF0C9", ["wineglass.fill", "suit.diamond.fill"], .serif),
+        "pinochle": GameSkin("#3B1F4B", "#543068", "#F3C1E0", ["suit.diamond.fill", "suit.spade.fill"], .serif),
+        "skat": GameSkin("#2E2A20", "#474132", "#E4C46A", ["suit.club.fill", "person.fill"], .serif),
+        "scopa": GameSkin("#0D4C6B", "#176A92", "#FFD45C", ["sun.max.fill", "wineglass.fill", "circle.circle.fill"], .serif),
+        "briscola": GameSkin("#7A2E12", "#99411E", "#FFE08A", ["sun.max.fill", "shield.fill"], .serif),
+        "schnapsen": GameSkin("#234A1E", "#33662C", "#FFD98F", ["leaf.fill", "bell.fill"], .serif),
+        "500": GameSkin("#17305A", "#24457D", "#FFB057", ["star.fill", "suit.heart.fill"], .serif),
+        "oh-hell": GameSkin("#4C1A12", "#6A291E", "#FFB05C", ["arrow.up.arrow.down", "flame.fill"]),
+        "whist": GameSkin("#2B3A2A", "#40543E", "#E6D2A2", ["suit.club.fill", "cup.and.saucer.fill"], .serif),
+        "pitch": GameSkin("#3A2B12", "#54411F", "#FFCB6B", ["arrow.up.forward", "suit.spade.fill"], .serif),
+        "sueca": GameSkin("#0F4F2F", "#1A6B42", "#FF8A70", ["suit.heart.fill", "7.circle.fill"], .serif),
+        "mus": GameSkin("#5A1A1A", "#782828", "#F2E3B3", ["circle.circle.fill", "wineglass.fill"], .serif),
+        "tute": GameSkin("#5E3A0C", "#7D5018", "#FFE59A", ["crown.fill", "sun.max.fill"], .serif),
+        "point-salad": GameSkin("#2F5A1B", "#437A2A", "#FF9D6B", ["carrot.fill", "leaf.fill"]),
+        "scout": GameSkin("#6B1F3A", "#8A2F50", "#FFE071", ["tent.fill", "star.fill"]),
+        "no-thanks": GameSkin("#5A1E10", "#7A2F1D", "#FFD9C2", ["hand.raised.fill", "circle.fill"]),
+        "battle-line": GameSkin("#4A1A14", "#662820", "#F0C67A", ["flag.fill", "shield.fill"], .serif),
+        "hero-realms": GameSkin("#2F1B12", "#4A2D20", "#F2A84B", ["shield.fill", "flame.fill"], .serif),
+        "the-game": GameSkin("#26100F", "#421D1B", "#FF6F61", ["arrow.up.arrow.down", "exclamationmark.triangle.fill"], .monospaced),
+        "claim": GameSkin("#26401C", "#3A5B2C", "#E7D06E", ["crown.fill", "person.3.fill"], .serif),
+        "farkle": GameSkin("#5A3410", "#784819", "#FFE08C", ["die.face.1.fill", "die.face.5.fill"], .serif),
+        "421": GameSkin("#1F2A44", "#304064", "#FF9F5A", ["die.face.4.fill", "die.face.2.fill", "die.face.1.fill"]),
+        "encore": GameSkin("#13405C", "#1E5A80", "#FFDF5C", ["star.fill", "xmark"]),
+        "double-clever": GameSkin("#3A2350", "#53346F", "#7DEBC9", ["pencil", "die.face.4.fill"]),
+        "triples-clever": GameSkin("#17454A", "#246168", "#FF9ECF", ["pencil", "die.face.6.fill"]),
+        "cant-stop": GameSkin("#7A1C12", "#99301F", "#FFE36B", ["octagon.fill", "mountain.2.fill"]),
+        "roll-through-ages": GameSkin("#4B3216", "#694925", "#E9C98A", ["pyramid.fill", "building.columns.fill"], .serif),
+        "bohnanza-dice": GameSkin("#3E4A17", "#576725", "#FFD27A", ["leaf.fill", "die.face.3.fill"]),
+        "qwingo": GameSkin("#4A2466", "#653587", "#FFB84D", ["pentagon.fill", "die.face.5.fill"]),
+        "patchwork": GameSkin("#5B2B45", "#7A3D5F", "#A9E4F0", ["scissors", "circle.grid.2x2.fill"], .serif),
+        "othello": GameSkin("#11502F", "#1B6C42", "#FFFFFF", ["circle.lefthalf.filled", "circle.fill"]),
+        "boggle": GameSkin("#154A7A", "#20639F", "#FFE066", ["character.cursor.ibeam", "hourglass"]),
+        "domino": GameSkin("#22262B", "#383E46", "#F4F0E2", ["rectangle.split.2x1.fill", "circle.grid.2x2.fill"]),
+        "rummikub": GameSkin("#1B4467", "#285E8C", "#FFB35C", ["number.square.fill", "face.smiling.inverse"]),
+        "sequence": GameSkin("#1C4C60", "#286880", "#FF8E72", ["circle.grid.cross.fill", "suit.heart.fill"]),
+        "quoridor": GameSkin("#4F2F14", "#6C4420", "#FFD08A", ["rectangle.split.3x3.fill", "arrow.up"], .serif),
+        "quarto": GameSkin("#3B2516", "#553824", "#EBCB9A", ["square.fill", "circle.fill", "cylinder.fill"], .serif),
+        "backgammon": GameSkin("#3F1D12", "#5B2E1F", "#F1C98B", ["triangle.fill", "circle.fill"], .serif),
+        "crokinole": GameSkin("#5A3A17", "#775024", "#FFE3AE", ["target", "circle.fill"], .serif),
+        "just-one": GameSkin("#7A5A08", "#977215", "#FFF0B0", ["1.circle.fill", "pencil"]),
     ]
 
-    /// Les jeux du même genre se partagent une ambiance ; les plus connus ont la leur.
+    /// Le motif du tapis, dessiné ton sur ton : on reconnaît le jeu avant d'avoir lu son nom.
+    nonisolated enum Motif { case waves, hexagons, rays, tiles, stars, stripes, dots, diamonds, hills }
+
+    private static let motifs: [Motif: Set<String>] = [
+        .waves: ["skull-king", "sea-salt", "sushi-go", "sushi-go-party", "harmonies", "parks", "stone-spirit", "scopa", "gin", "distilled", "viticulture", "quacks"],
+        .hexagons: ["catan", "terraforming", "akropolis", "cascadia", "ark-nova", "takenoko", "wyrmspan", "small-world", "calico", "quoridor"],
+        .rays: ["azul-summer", "camel-up", "photosynthesis", "scout", "uno", "briscola", "king-tokyo", "bang-dice", "flip7", "take6", "tute", "just-one", "model-high", "dune-imperium", "radlands", "crokinole"],
+        .tiles: ["azul", "azul-stained", "chess", "scrabble", "rummikub", "qwixx", "clever", "double-clever", "triples-clever", "encore", "boggle", "quarto", "othello", "go", "patchwork", "kingdomino", "sequence", "cartographers", "codenames"],
+        .stars: ["star-realms", "the-crew", "wizard", "hanabi", "the-mind", "dixit", "tarot", "cabo", "skyjo-action", "model-wins"],
+        .stripes: ["ticket-ride", "mille-bornes", "railroad-ink", "welcome", "backgammon", "phase10", "oh-hell", "the-game", "cant-stop", "bohnanza-dice", "agricola", "pandemic", "model-ranks", "model-low"],
+        .dots: ["yams", "yahtzee", "farkle", "421", "zombie-dice", "domino", "cribbage", "qwingo", "trio", "no-thanks", "mus", "skyjo", "llama", "model-team", "flamecraft"],
+        .hills: ["everdell", "carcassonne", "wingspan", "caverna", "stone-age", "lost-cities", "clank", "fox-forest", "battle-line", "hero-realms", "claim", "roll-through-ages", "7w", "7w-duel", "point-salad"],
+    ]
+    private static let motifByGame: [String: Motif] = motifs.reduce(into: [:]) { all, item in for id in item.value { all[id] = item.key } }
+
+    /// Les jeux de cartes classiques gardent le losange du dos des cartes.
+    static func motif(of id: String) -> Motif { motifByGame[id] ?? .diamonds }
+
+    static func hasOwn(_ id: String) -> Bool { byGame[id] != nil }
+
+    /// Chaque jeu a son ambiance ; un jeu ajouté plus tard prend celle de sa catégorie en attendant.
     static func of(_ game: ScoreGame) -> GameSkin {
-        if let skin = byGame[game.id] { return skin }
+        if var skin = byGame[game.id] { skin.motif = motif(of: game.id); return skin }
         switch game.category {
         case .cards: return GameSkin("#0F4B3A", "#0A382B", "#FFC83D", ["suit.spade.fill", "suit.heart.fill", "suit.club.fill", "suit.diamond.fill"], .serif)
         case .dice: return GameSkin("#4C1F2B", "#69303D", "#FFD27A", ["die.face.5.fill", "die.face.3.fill"])
@@ -116,6 +197,7 @@ struct SkinBackground: View {
         GeometryReader { area in
             ZStack {
                 skin.table
+                MotifShape(motif: skin.motif).stroke(skin.accent.opacity(0.10), lineWidth: 1.5)
                 ForEach(0..<12, id: \.self) { index in
                     let column = CGFloat(index % 3), row = CGFloat(index / 3)
                     SkinSymbol(name: skin.symbols[index % skin.symbols.count], size: 78)
@@ -128,6 +210,75 @@ struct SkinBackground: View {
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+}
+
+nonisolated struct MotifShape: Shape {
+    let motif: GameSkin.Motif
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let step: CGFloat = 44
+        func grid(_ width: CGFloat, _ height: CGFloat, _ draw: (CGPoint, Int, Int) -> Void) {
+            for row in 0...Int(rect.height / height) + 1 {
+                for column in 0...Int(rect.width / width) + 1 {
+                    draw(CGPoint(x: rect.minX + CGFloat(column) * width, y: rect.minY + CGFloat(row) * height), column, row)
+                }
+            }
+        }
+        func polygon(_ center: CGPoint, _ radius: CGFloat, _ sides: Int, inner: CGFloat = 1) {
+            for index in 0..<sides {
+                let angle = CGFloat(index) * 2 * .pi / CGFloat(sides) - .pi / 2
+                let reach = index % 2 == 0 ? radius : radius * inner
+                let point = CGPoint(x: center.x + cos(angle) * reach, y: center.y + sin(angle) * reach)
+                if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.closeSubpath()
+        }
+        switch motif {
+        case .waves, .hills:
+            let height: CGFloat = motif == .waves ? 34 : 88
+            let width: CGFloat = motif == .waves ? 60 : 150
+            for row in 1...Int(rect.height / height) + 1 {
+                let y = rect.minY + CGFloat(row) * height
+                var x = rect.minX - (row % 2 == 0 ? width / 2 : 0)
+                path.move(to: CGPoint(x: x, y: y))
+                while x < rect.maxX {
+                    path.addQuadCurve(to: CGPoint(x: x + width, y: y), control: CGPoint(x: x + width / 2, y: y - height))
+                    x += width
+                }
+            }
+        case .hexagons:
+            let radius: CGFloat = 34
+            grid(radius * sqrt(3), radius * 1.5) { point, _, row in
+                polygon(CGPoint(x: point.x + (row % 2 == 0 ? 0 : radius * sqrt(3) / 2), y: point.y), radius, 6)
+            }
+        case .rays:
+            let center = CGPoint(x: rect.midX, y: rect.minY - 40)
+            for index in 0...36 {
+                let angle = CGFloat(index) * .pi / 36
+                path.move(to: center)
+                path.addLine(to: CGPoint(x: center.x + cos(angle) * rect.height * 1.6, y: center.y + sin(angle) * rect.height * 1.6))
+            }
+        case .tiles:
+            grid(step, step) { point, _, _ in path.addRoundedRect(in: CGRect(x: point.x + 3, y: point.y + 3, width: step - 6, height: step - 6), cornerSize: CGSize(width: 6, height: 6)) }
+        case .stars:
+            grid(76, 68) { point, column, row in
+                polygon(CGPoint(x: point.x + (row % 2 == 0 ? 0 : 38), y: point.y), (column + row) % 3 == 0 ? 11 : 5, 8, inner: 0.35)
+            }
+        case .stripes:
+            var x = rect.minX - rect.height
+            while x < rect.maxX {
+                path.move(to: CGPoint(x: x, y: rect.maxY))
+                path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+                x += 26
+            }
+        case .dots:
+            grid(38, 34) { point, _, row in path.addEllipse(in: CGRect(x: point.x + (row % 2 == 0 ? 0 : 19), y: point.y, width: 9, height: 9)) }
+        case .diamonds:
+            grid(step, step) { point, _, _ in polygon(point, step / 2, 4) }
+        }
+        return path
     }
 }
 

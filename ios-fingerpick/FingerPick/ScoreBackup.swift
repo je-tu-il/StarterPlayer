@@ -17,7 +17,7 @@ struct ScoreBackup: FileDocument {
                                     MarsView.key, Roster.groupsKey, Roster.profilesKey]
     }
     private static var catalogByKey: [String: ScoreGame] {
-        Dictionary(uniqueKeysWithValues: ScoreGame.all.map { ("fingerpick.catalog.v1.\($0.id)", $0) })
+        Dictionary(uniqueKeysWithValues: ScoreGame.all.map { (Formulas.storageKey($0.id), $0) })
     }
 
     private struct Archive: Codable {
@@ -103,6 +103,8 @@ struct ScoreBackup: FileDocument {
                             && (0...10).contains(item.value.tricks ?? 0) && (0...500).contains(item.value.bonus)
                     }
                 }) else { throw BackupError.format }
+            // Une partie d'avant le calcul automatique : ses cases ne correspondent plus, le reste est repris.
+            case let old where Formulas.fields.keys.contains { old == "fingerpick.catalog.v1.\($0)" }: continue
             default:
                 guard let game = catalog[key] else { throw BackupError.format }
                 let match = try decoder.decode(CatalogMatch.self, from: value)

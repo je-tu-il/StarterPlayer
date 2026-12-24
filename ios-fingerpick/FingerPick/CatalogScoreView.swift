@@ -47,13 +47,16 @@ struct CatalogScoreView: View {
     @State private var storageError = false
     @State private var tallying = false
     @State private var resets = 0
+    @State private var dealing = false
+    @AppStorage(CatalogScoreView.potKey) private var pot = 0
+    static let potKey = "fingerpick.belote.pot.v1"
 
     init(game: ScoreGame, players: [Player]) {
         self.game = game
         roster = game.rule.isSingle ? [
             Player(name: "Équipe", colorHex: AppPalette.hex(at: 0))
         ] : players
-        let storage = AppStorage(wrappedValue: Data(), "fingerpick.catalog.v1.\(game.id)")
+        let storage = AppStorage(wrappedValue: Data(), Formulas.storageKey(game.id))
         _saved = storage
         _match = State(initialValue: (try? JSONDecoder().decode(CatalogMatch.self, from: storage.wrappedValue))
             ?? CatalogMatch(players: roster))
@@ -91,6 +94,12 @@ struct CatalogScoreView: View {
                 match.rounds[index].entries[cell.player.id] = values
             }
         }
+        .sheet(isPresented: $dealing) {
+            DealSheet(game: game, skin: skin, players: match.players, pot: game.id == "belote" ? pot : 0) { scores, left in
+                if game.id == "belote" { pot = left }
+                add(Dictionary(uniqueKeysWithValues: zip(match.players.map(\.id), scores.map { [$0] + Array(repeating: 0, count: game.fields.count - 1) })))
+            }
+        }
         .onChange(of: match) {
             do { saved = try JSONEncoder().encode(match) }
             catch { storageError = true }
@@ -115,11 +124,33 @@ struct CatalogScoreView: View {
                 if tallying { tally } else { MarsView(players: match.players, skin: skin).id(resets) }
             }
             .onChange(of: tallying) { if tallying { importMars() } }
+        } else if DuelGame.tracks[game.id] != nil {
+            VStack(spacing: 0) {
+                Picker("Affichage", selection: $tallying) {
+                    Text("Partie en cours").tag(false)
+                    Text("Victoires").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                if tallying { rounds } else {
+                    DuelView(game: game, players: match.players, skin: skin) { winner in
+                        add(Dictionary(uniqueKeysWithValues: match.players.map { ($0.id, [$0.id == winner.id ? 1 : 0]) }))
+                    }
+                    .id(resets)
+                }
+            }
         } else if game.isFinalTally && match.rounds.count == 1 {
             tally
         } else {
             rounds
         }
+    }
+
+    /// Remplit la manche vide qui attend, sinon en ajoute une.
+    private func add(_ entries: [UUID: [Int]]) {
+        if match.rounds.last?.entries.isEmpty != true { match.rounds.append(CatalogRound()) }
+        match.rounds[match.rounds.count - 1].entries = entries
     }
 
     private var tally: some View {
@@ -159,6 +190,13 @@ struct CatalogScoreView: View {
                 }
             } header: {
                 Text("Décompte")
+            }
+
+            if DealSheet.supports(game, players: match.players.count) {
+                Button { dealing = true } label: {
+                    Label("Nouvelle donne, points calculés", systemImage: "plus.circle.fill").font(skin.title(18)).foregroundStyle(skin.accent)
+                }
+                .disabled(match.rounds.count >= 500)
             }
 
             Section(game.rule.isSingle ? "Bilan" : "Classement provisoire") {
