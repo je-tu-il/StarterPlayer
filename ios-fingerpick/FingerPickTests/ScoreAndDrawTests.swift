@@ -171,7 +171,9 @@ struct ScoreAndDrawTests {
         state.boards[id] = .init(rating: 20, forests: 0, stock: [3, 0, 0, 9, 4, 1], production: [-5, 1, 0, 2, 1, 0])
         state.plantForest(by: id)
         // L'oxygène passe à 8, ce qui réchauffe à 0 °C, ce qui pose un océan : trois points de terraformation.
-        #expect([state.oxygen, state.temperature, state.oceans] == [8, 0, 1])
+        #expect(state.oxygen == 8)
+        #expect(state.temperature == 0)
+        #expect(state.oceans == 1)
         #expect(state.board(id).rating == 23)
         #expect(state.board(id).forests == 1)
         state.produce(for: [id])
