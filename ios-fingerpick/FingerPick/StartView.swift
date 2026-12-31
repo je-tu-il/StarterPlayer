@@ -27,6 +27,7 @@ struct StartView: View {
     @State private var naming = false
     @State private var groupName = ""
     @State private var message: String?
+    @State private var showingSettings = false
 
     struct Winner: Equatable {
         let name: String?
@@ -38,7 +39,7 @@ struct StartView: View {
         GeometryReader { area in
             ZStack {
                 Theme.felt.ignoresSafeArea()
-                FingerCatcher(enabled: winner == nil && !spinning && !editing && edited == nil && !typing && !naming && message == nil,
+                FingerCatcher(enabled: winner == nil && !spinning && !editing && edited == nil && !typing && !naming && message == nil && !showingSettings,
                               onFingers: { update($0) }, onTooMany: { stopDraw(); tooMany = true })
                     .frame(width: 0, height: 0)
                     .accessibilityHidden(true)
@@ -53,6 +54,7 @@ struct StartView: View {
             }
         }
         .sheet(isPresented: $editing) { PlayersSheet(players: $players) }
+        .sheet(isPresented: $showingSettings) { FingerPickSettingsSheet() }
         .sheet(item: $edited) { player in
             PlayerEditSheet(player: player) { updated in
                 if let index = players.firstIndex(where: { $0.id == updated.id }) { players[index] = updated; remember() }
@@ -93,9 +95,17 @@ struct StartView: View {
 
     private func namesStage(in size: CGSize) -> some View {
         VStack(spacing: 14) {
-            HStack {
+            HStack(spacing: 8) {
                 Text("Qui joue ?").font(Theme.title(34)).foregroundStyle(Theme.cream)
                 Spacer()
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Theme.cream.opacity(0.85))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Réglages")
+                .accessibilityIdentifier("start.settings")
                 Button("Jeux") { players = Roster.filled(players); screen = .gameSelection }
                     .font(Theme.title(18))
                     .foregroundStyle(Theme.gold)

@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import Foundation
 import Speech
 
 @MainActor
@@ -9,7 +10,6 @@ final class SpeechRecognizerManager: ObservableObject {
     @Published private(set) var audioLevel: Float = 0
     @Published private(set) var errorMessage: String?
 
-    private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "fr-FR"))
     private let audioEngine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
@@ -21,8 +21,46 @@ final class SpeechRecognizerManager: ObservableObject {
 
     private let stopWords: Set<String> = [
         "moi", "c'est", "cest", "je", "mappelle", "m'appelle", "appelle", "suis",
-        "le", "la", "et", "un", "une", "ici", "bonjour", "salut", "joueur", "voici", "nom", "mon", "prenom", "prénom"
+        "le", "la", "et", "un", "une", "ici", "bonjour", "salut", "joueur", "voici", "nom", "mon", "prenom", "prénom",
+        "i", "am", "im", "i'm", "my", "name", "is", "the", "and", "hello", "hi", "player", "here"
     ]
+
+    private var prefersEnglish: Bool {
+        UserDefaults.standard.string(forKey: "fingerpick.language.v1") == "en"
+    }
+
+    private func resolveSpeechRecognizer() -> SFSpeechRecognizer? {
+        let savedLanguage = UserDefaults.standard.string(forKey: "fingerpick.language.v1")
+        var candidates: [Locale] = []
+        if savedLanguage == "en" {
+            candidates.append(Locale(identifier: "en-US"))
+            candidates.append(Locale.current)
+            candidates.append(Locale(identifier: "fr-FR"))
+        } else if savedLanguage == "fr" {
+            candidates.append(Locale(identifier: "fr-FR"))
+            candidates.append(Locale.current)
+            candidates.append(Locale(identifier: "en-US"))
+        } else {
+            candidates.append(Locale.current)
+            candidates.append(Locale(identifier: "fr-FR"))
+            candidates.append(Locale(identifier: "en-US"))
+        }
+
+        for locale in candidates {
+            if let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable {
+                return recognizer
+            }
+        }
+        if let defaultRecognizer = SFSpeechRecognizer(), defaultRecognizer.isAvailable {
+            return defaultRecognizer
+        }
+        for locale in candidates {
+            if let recognizer = SFSpeechRecognizer(locale: locale) {
+                return recognizer
+            }
+        }
+        return SFSpeechRecognizer()
+    }
 
     func requestAuthorization() async -> Bool {
         let status: SFSpeechRecognizerAuthorizationStatus = await withCheckedContinuation { continuation in
@@ -38,8 +76,10 @@ final class SpeechRecognizerManager: ObservableObject {
         guard !isListening else { return }
         errorMessage = nil
         lastRecognizedWord = ""
-        guard let speechRecognizer, speechRecognizer.isAvailable, speechRecognizer.supportsOnDeviceRecognition else {
-            errorMessage = "La dictée locale est indisponible. Saisissez les prénoms au clavier."
+        guard let speechRecognizer = resolveSpeechRecognizer(), speechRecognizer.isAvailable else {
+            errorMessage = prefersEnglish
+                ? "Voice dictation is unavailable right now. Please type player names instead."
+                : "La dictée vocale est indisponible pour le moment. Saisissez les prénoms au clavier."
             return
         }
 
@@ -52,14 +92,18 @@ final class SpeechRecognizerManager: ObservableObject {
             let input = audioEngine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
-                errorMessage = "Aucun microphone disponible. Saisissez les prénoms au clavier."
+                errorMessage = prefersEnglish
+                    ? "No microphone is available. Please type player names instead."
+                    : "Aucun microphone disponible. Saisissez les prénoms au clavier."
                 stopListening()
                 return
             }
 
             let id = UUID()
             let request = SFSpeechAudioBufferRecognitionRequest()
-            request.requiresOnDeviceRecognition = true
+            if speechRecognizer.supportsOnDeviceRecognition {
+                request.requiresOnDeviceRecognition = true
+            }
             request.shouldReportPartialResults = true
             request.contextualStrings = Array(contextualNames.prefix(60))
             self.request = request
@@ -102,7 +146,9 @@ final class SpeechRecognizerManager: ObservableObject {
             isListening = true
         } catch {
             stopListening()
-            errorMessage = "Le microphone est indisponible. Saisissez les prénoms au clavier."
+            errorMessage = prefersEnglish
+                ? "The microphone is unavailable. Please type player names instead."
+                : "Le microphone est indisponible. Saisissez les prénoms au clavier."
         }
     }
 
